@@ -8,7 +8,7 @@
 	<classpathentry kind="src" path="Hydar-Web-Server/src/java"/>
 	<classpathentry kind="src" path="src/java"/>
 	<classpathentry kind="lib" path="lib/aircompressor-v3-3.7-jvm.jar"/>
-	<classpathentry kind="lib" path="lib/json-20250517.jar"/>
 	<classpathentry kind="lib" path="lib/openamf-silent.jar"/>
+	<classpathentry kind="lib" path="lib/json-20260814.jar"/>
 	<classpathentry kind="output" path="classes"/>
 </classpath>
