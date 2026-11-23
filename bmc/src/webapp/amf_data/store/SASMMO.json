@@ -1,0 +1,44 @@
+[
+    {
+        "salethumb": "https://avatars.ninjakiwi.com/small/anim_apprentice.swf",
+        "description": "this is a cool item ",
+        "maxbuyable": 1,
+        "salecost": 5,
+        "thumbnail": "https://avatars.ninjakiwi.com/small/anim_apprentice.swf",
+        "cost": 5,
+        "maxquantity": 1,
+        "id": 88,
+        "hidden": 0,
+        "itemname": "test Item<del>200</del> 400!",
+        "iscombo": 0,
+        "quantity": 1
+    },
+    {
+        "salethumb": "https://thumbs.ninjakiwi.com/SAS3/nk_garand.jpg",
+        "description": "A real tasty thing. Real tasty.",
+        "maxbuyable": 0,
+        "salecost": 20,
+        "thumbnail": "https://thumbs.ninjakiwi.com/SAS3/nk_garand.jpg",
+        "cost": 20,
+        "maxquantity": 0,
+        "id": 538,
+        "hidden": 0,
+        "itemname": "Item-B-que",
+        "iscombo": 0,
+        "quantity": 1
+    },
+    {
+        "salethumb": "https://thumbs.ninjakiwi.com/Generic-StoreIcon.png",
+        "description": "woot",
+        "maxbuyable": 2,
+        "salecost": 0,
+        "thumbnail": "https://thumbs.ninjakiwi.com/Generic-StoreIcon.png",
+        "cost": 0,
+        "maxquantity": 2,
+        "id": 574,
+        "hidden": 1,
+        "itemname": "Free Potion",
+        "iscombo": 0,
+        "quantity": 1
+    }
+]
