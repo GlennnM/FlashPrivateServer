@@ -1,4 +1,3 @@
-<%@page import="xyz.hydar.bmc.DailyRewards"%>
 <%@page import="xyz.hydar.bmc.AMFServiceWithContext"%>
 <%@page import="java.util.concurrent.ConcurrentLinkedQueue"%>
 <%@page import="xyz.hydar.bmc.Profile"%>
@@ -189,7 +188,7 @@ static{
 			double amount=(double)args.get(4);
 			String source=(String)args.get(5);
 			String message=(String)args.get(6);
-			return DATA.getCurrency(userID, token, game, amount, source, message,ctx);
+			return DATA.getCurrency(userID, token, game, amount, source, message);
 		}
 	}.inputs("userID","gameName","token",0.0, 17.0, "10", "0").register();
 	new AMFService("prem.get_game_currency_inventory"){
@@ -259,9 +258,9 @@ static{
 		public Object apply(List<?> args) throws Exception{
 			String userID=(String)args.get(0);
 			String token=(String)args.get(1);
-			double rewardID=(double)args.get(2);
-			var res = DailyRewards.check(userID, (int)rewardID);
-			boolean unclaimed = res.has("available");
+			int rewardID=(int)(double)args.get(2);
+			var res = Profile.checkDaily(userID, ""+rewardID);
+			boolean unclaimed = res.containsKey("available");
 			return List.of(rewardID,unclaimed,unclaimed ? 0 : res.get("hoursToWait"));
 		}
 	}
@@ -272,8 +271,8 @@ static{
 		public Object apply(List<?> args) throws Exception{
 			String userID=(String)args.get(0);
 			String token=(String)args.get(1);
-			double rewardID=(double)args.get(2);
-			return List.of(""+rewardID, DailyRewards.claim(userID, (int)rewardID, token));
+			int rewardID=(int)(double)args.get(2);
+			return List.of(""+rewardID, Profile.claimDaily(userID, ""+rewardID, token));
 		}
 	}
 	.inputs("userID","token",0.0)
@@ -284,8 +283,7 @@ static{
 			String userID=(String)args.get(0);
 			String token=(String)args.get(1);
 			String game=(String)args.get(2);
-			//reuse v1(todo: simplify for all the v2s with same input/output)
-			return 1;
+			return Profile.getDailyStreak(userID, game);
 		}
 	}
 	.inputs("userID","token","game")
@@ -407,8 +405,8 @@ static{
 			String userID=(String)args.get(0);
 			String token=(String)args.get(1);
 			String game=(String)args.get(2);
-			double rewardID = (double)args.get(3);
-			return 1;
+			int rewardID = (int)(double)args.get(3);
+			return Profile.getDailyStreak(userID, ""+rewardID);
 		}
 	}
 	.inputs("userID","token","gameName",1d)

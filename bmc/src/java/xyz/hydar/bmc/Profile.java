@@ -11,10 +11,13 @@ import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.SecureRandom;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HexFormat;
@@ -56,6 +59,7 @@ public class Profile {
 	static final SecureRandom rng=new SecureRandom();
 	static final ZoneId UTC = ZoneId.of("Z");
 	static final AtomicLong ZERO = new AtomicLong();
+	static final DateTimeFormatter HHMMSS = DateTimeFormatter.ofPattern("HH:mm:ss");
 	public static void setStore(ObjectStore store) {
 		Profile.store = store;
 	}
@@ -485,22 +489,48 @@ public class Profile {
 				return x;
 			});
 		}
-		static boolean isBeforeYesterday(long lastClaim) {
-			var givenLDT = LocalDate.ofInstant(Instant.ofEpochMilli(lastClaim), ZoneId.of("UTC"));
-			var yesterday = LocalDate.ofInstant(Instant.now(), ZoneId.of("UTC")).minusDays(1);
-			return yesterday.isAfter(givenLDT);
-		}
-		public static int getDailyStreak(String userID, String rewardID_) {
+		static JSONArray getDaily(String userID, String rewardID_) {
 			String rewardID = switch(rewardID_) {
 				case "BTD5"-> "3";
 				case "BSM2" -> "4";
 				default -> rewardID_;
 			};
-			var res= get(userID)
+			return get(userID)
 					.optJSONObject("dailies", new JSONObject(0))
 					.optJSONArray(rewardID, null);
+		}
+		public static Map<String,?> checkDaily(String userID, String rewardID) {
+			var d = getDaily(userID, rewardID);
+			boolean claimed = d!=null && d.length()==2 && !isBeforeDay(d.getLong(1)*1000, true);
+			if(!claimed)
+				return Map.of("available",true);
+			else {
+				var now = LocalDateTime.ofInstant(Instant.now(), ZoneId.of("UTC")).plusDays(1);
+				var tomorrow = now.toLocalDate().plusDays(1).atStartOfDay();
+				var timeLeft = HHMMSS.format(LocalTime.ofSecondOfDay(Duration.between(now, tomorrow).toSeconds()));
+				return Map.of("hoursToWait", timeLeft);
+			}
+		}
+		public static boolean claimDaily(String userID, String rewardID, String token) {
+			if(!"3".equals(rewardID))//TODO: auth btd5 client
+				Profile.verifyNK(userID, token);
+			var d = getDaily(userID, rewardID);
+			boolean success = d==null || d.length()!=2 || isBeforeDay(d.getLong(1)*1000, true);
+			if(success)
+				addDailyStreak(userID, rewardID);
+			return success;
+		}
+		
+		static boolean isBeforeDay(long lastClaim, boolean todayOrYesterday) {
+			var givenLDT = LocalDate.ofInstant(Instant.ofEpochMilli(lastClaim), ZoneId.of("UTC"));
+			var target = LocalDate.ofInstant(Instant.now(), ZoneId.of("UTC"))
+				.minusDays(todayOrYesterday?0:1);
+			return target.isAfter(givenLDT);
+		}
+		public static int getDailyStreak(String userID, String rewardID) {
+			var res = getDaily(userID, rewardID);
 			return (res!=null && res.length()==2 
-					&& isBeforeYesterday(res.getLong(1)*1000)) ? res.getInt(0) : 1;
+					&& !isBeforeDay(res.getLong(1)*1000, false)) ? res.getInt(0) + 1 : 1;
 		}
 		static void addDailyStreak(String userID, String rewardID) {
 			update(userID, x->{
@@ -508,7 +538,7 @@ public class Profile {
 				var daily = dailies.optJSONArray(rewardID);
 				int streak = 1;
 				if(daily!=null && daily.length()==2) {
-					streak = isBeforeYesterday(daily.getInt(1) * 1000) ? 1 : daily.getInt(0) + 1;
+					streak = isBeforeDay(daily.getLong(1) * 1000, false) ? 1 : daily.getInt(0) + 1;
 				}
 				return x.put("dailies", 
 					dailies.put(rewardID, 

@@ -1,4 +1,4 @@
-<%@page import="xyz.hydar.bmc.DailyRewards"%>
+<%@page import="xyz.hydar.bmc.Profile"%>
 <%@page import="org.json.JSONObject"%>
 <%@page import="java.nio.charset.StandardCharsets"%>
 <%@ page language="java" contentType="text/html; charset=ISO-8859-1"
@@ -10,22 +10,18 @@
 <%! 
 %>
 <%
-
-
 if(request.getMethod().equals("POST")){   
 	String userID = request.getParameter("userID");
 	String token = request.getParameter("token");
-	int rewardID = Integer.parseInt(request.getParameter("rewardID"));
+	String rewardID = request.getParameter("rewardID");
 	String operation =request.getParameter("operation");
 	JSONObject reply = new JSONObject();
-
-
 	switch(operation){
 		case "check":
-			reply = DailyRewards.check(userID, rewardID);
+			reply = new JSONObject(Profile.checkDaily(userID, rewardID));
 			break;
 		case "claim":
-			reply.put("success", DailyRewards.claim(userID, rewardID, token));
+			reply.put("success", Profile.claimDaily(userID, rewardID, token));
 			break;
 	}
 	response.resetBuffer();
