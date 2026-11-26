@@ -485,4 +485,38 @@ public class Profile {
 				return x;
 			});
 		}
+		static boolean isBeforeYesterday(long lastClaim) {
+			var givenLDT = LocalDate.ofInstant(Instant.ofEpochMilli(lastClaim), ZoneId.of("UTC"));
+			var yesterday = LocalDate.ofInstant(Instant.now(), ZoneId.of("UTC")).minusDays(1);
+			return yesterday.isAfter(givenLDT);
+		}
+		public static int getDailyStreak(String userID, String rewardID_) {
+			String rewardID = switch(rewardID_) {
+				case "BTD5"-> "3";
+				case "BSM2" -> "4";
+				default -> rewardID_;
+			};
+			var res= get(userID)
+					.optJSONObject("dailies", new JSONObject(0))
+					.optJSONArray(rewardID, null);
+			return (res!=null && res.length()==2 
+					&& isBeforeYesterday(res.getLong(1)*1000)) ? res.getInt(0) : 1;
+		}
+		static void addDailyStreak(String userID, String rewardID) {
+			update(userID, x->{
+				var dailies = x.optJSONObject("dailies", new JSONObject());
+				var daily = dailies.optJSONArray(rewardID);
+				int streak = 1;
+				if(daily!=null && daily.length()==2) {
+					streak = isBeforeYesterday(daily.getInt(1) * 1000) ? 1 : daily.getInt(0) + 1;
+				}
+				return x.put("dailies", 
+					dailies.put(rewardID, 
+						new JSONArray(2)
+							.put(streak)
+							.put(System.currentTimeMillis()/1000)
+						)
+					);
+			});
+		}
 }

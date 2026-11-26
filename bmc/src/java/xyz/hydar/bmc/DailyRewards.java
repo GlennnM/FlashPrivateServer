@@ -62,6 +62,7 @@ public class DailyRewards {
 				}
 			res[0]=su;
 			if(su){
+				Profile.addDailyStreak(userID, ""+rewardID);
 				var newArr = Arrays.copyOf(v, v.length+1);
 				newArr[v.length] = (short)rewardID;
 				return newArr;
