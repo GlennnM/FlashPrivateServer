@@ -1,3 +1,4 @@
+<%@page import="xyz.hydar.bmc.DailyRewards"%>
 <%@page import="xyz.hydar.bmc.AMFServiceWithContext"%>
 <%@page import="java.util.concurrent.ConcurrentLinkedQueue"%>
 <%@page import="xyz.hydar.bmc.Profile"%>
@@ -188,7 +189,7 @@ static{
 			double amount=(double)args.get(4);
 			String source=(String)args.get(5);
 			String message=(String)args.get(6);
-			return DATA.getCurrency(userID, token, game, amount, source, message);//.put("currency",4608d).put("currid",1d);
+			return DATA.getCurrency(userID, token, game, amount, source, message,ctx);
 		}
 	}.inputs("userID","gameName","token",0.0, 17.0, "10", "0").register();
 	new AMFService("prem.get_game_currency_inventory"){
@@ -258,9 +259,21 @@ static{
 		public Object apply(List<?> args) throws Exception{
 			String userID=(String)args.get(0);
 			String token=(String)args.get(1);
-			Double rewardID=(Double)args.get(2);
-			//reuse v1(todo: simplify for all the v2s with same input/output)
-			return List.of(rewardID,true,1.0);
+			double rewardID=(double)args.get(2);
+			var res = DailyRewards.check(userID, (int)rewardID);
+			boolean unclaimed = res.has("available");
+			return List.of(rewardID,unclaimed,unclaimed ? 0 : res.get("hoursToWait"));
+		}
+	}
+	.inputs("userID","token",0.0)
+	.register();
+	new AMFService("game.claim_reward"){
+		@Override
+		public Object apply(List<?> args) throws Exception{
+			String userID=(String)args.get(0);
+			String token=(String)args.get(1);
+			double rewardID=(double)args.get(2);
+			return List.of(""+rewardID, DailyRewards.claim(userID, (int)rewardID, token));
 		}
 	}
 	.inputs("userID","token",0.0)
@@ -293,7 +306,8 @@ static{
 	/**V2 AMF STUFF(mostly the same)*/
 	for(String s: List.of("prem.getBalance","prem.getCurrency",
 			"user.get_koins", "user.get_avatar", "user.set_achievement",
-			"game.get_data", "game.save_data", "game.get_my_achievements", "game.check_reward","game.get_store", "game.save_score")){
+			"game.get_data", "game.save_data", "game.get_my_achievements", 
+			"game.check_reward","game.claim_reward","game.get_store", "game.save_score")){
 		new AMFService("v2."+s){
 			@Override
 			public Object apply(List<?> args) throws Exception{
@@ -417,7 +431,7 @@ static{
 	   	//(use save request/save response in fiddler to get some test data)
 	   	
 	   out.println("request: ");
-		for(String filename:List.of("/onelong.txt")){
+		for(String filename:List.of("/vwrsave.txt")){
 		   	try(InputStream file=request.getServletContext().getResourceAsStream(filename)){
    				out.println("newacc: "+AMFBodies.from(file));
 		   	}
