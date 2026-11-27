@@ -1,0 +1,18 @@
+[
+	{
+		"id":"hydar_fb1",
+		"startDate": "11/27/2026",
+		"endDate": "12/07/2026",
+		"type": "bloonstoneSpend",
+		"frequency": "single",
+		"priority": 1,
+		"rewards": [],
+		"metadata": {
+			"dataID":"defaultData",
+			"active": true
+		},
+		"description": "",
+		"rewardType": "none",
+		"icon": ""
+	}
+]

@@ -7,5 +7,24 @@
          "--Event-Rewards":"RS",
          "--Bounty-Theme":"--Brutal"
       }
+	},
+	{
+		"id":"hydar_global1",
+		"startDate":"11/27/2026",
+		"endDate":"12/07/2026",
+		"priority": 1,
+		"rewards": [],
+        "type": "GlobalEvent",
+		"frequency": "single",
+        "name": "Global Event",
+		"metadata": {
+			"Event-Preset": "ZM-TG",
+			"Event-Rewards": "3day_51m",
+			"Event-Icon": "[PRESET_DEFINED]",
+			"News-Banner": "[PRESET_DEFINED]"
+		},
+		"description": "",
+		"rewardType": "none",
+		"icon": ""
 	}
 ]

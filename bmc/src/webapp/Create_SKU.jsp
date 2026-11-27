@@ -1,3 +1,7 @@
+<%@page import="java.time.LocalDate"%>
+<%@page import="java.time.format.DateTimeFormatter"%>
+<%@page import="java.text.SimpleDateFormat"%>
+<%@page import="java.text.DateFormat"%>
 <%@page import="java.util.function.UnaryOperator"%>
 <%@page import="java.util.stream.Stream"%>
 <%@page import="java.time.Month"%>
@@ -35,7 +39,9 @@
 <%!private static final LocalDateTime FEB_3_2025;//sas4 origin
  private static final LocalDateTime APR_30_2025;//bmc origin
 	private static final ZoneId MINUS8 = ZoneId.of("GMT-8");
-	public static volatile JSONArray basicEvents7 = null;
+ 	private static final DateTimeFormatter MMDDYYYY = DateTimeFormatter.ofPattern("MM/dd/yyyy").withZone(MINUS8);
+	
+ 	public static volatile JSONArray basicEvents7 = null;
 	public static volatile JSONArray basicEvents14 = null;
 	static {
 		TimeZone MINUS8 = TimeZone.getTimeZone("GMT-8");
@@ -191,6 +197,7 @@
 		var sku_real = new JSONObject(tmp.getString("data"));
 		var events = sku_real.getJSONObject("settings").getJSONArray("events");
 		List<JSONObject> newEvents = getEvents(request, start, end, repeat, origin, basicEvents);
+		var allEventIDs = js(events).map(x->x.get("id")).collect(Collectors.toSet());
 		newEvents.addAll(js(events)
 				.filter(x -> x.getLong("end") > System.currentTimeMillis()).toList());
 		try{
@@ -205,13 +212,24 @@
 					newEvents.stream()
 					.filter(e->e.getString("id").endsWith(x.getString("id")))
 					.findFirst()
-					.ifPresent(e->x.keySet()
+					.ifPresentOrElse(e->x.keySet()
 							.stream()
 							.filter(k->!k.equals("ids") && !k.equals("id"))
-							.forEach(k->e.put(k,x.get(k)))
+							.forEach(k->e.put(k,x.get(k))),
+							()->{
+								if(!allEventIDs.contains(x.get("id")))
+									newEvents.add(x);
+							}
 						)
 				);
-				
+			newEvents.forEach(e->{
+				var sd = (String) e.remove("startDate");
+				var ed = (String) e.remove("endDate");
+				if(sd!=null)
+					e.put("start",LocalDate.parse(sd, MMDDYYYY).atStartOfDay(MINUS8).toInstant().toEpochMilli());
+				if(ed!=null)
+					e.put("end",LocalDate.parse(ed, MMDDYYYY).atStartOfDay(MINUS8).toInstant().toEpochMilli());
+			});
 		}catch(Exception ioe){
 			ioe.printStackTrace();
 		}
@@ -238,7 +256,7 @@
 		MD.update(sig.getBytes());
 		MD.update(tmp.getString("data").getBytes(StandardCharsets.UTF_8));
 		tmp.put("sig", HexFormat.of().formatHex(MD.digest()));
-
+	
 		byte[] sku_out = encrypt(tmp.toString());
 		Files.write(Path.of(request.getServletContext().getRealPath(url)), sku_out);
 		//Files.write(Path.of("test.json"),sku_out);

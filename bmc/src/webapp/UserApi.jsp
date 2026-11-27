@@ -19,7 +19,6 @@ if(store==null){
 			String storeLocation = request.getServletContext().getInitParameter("STORE_LOCATION");
 			store = FileObjectStore.of(Path.of(storeLocation));
 			Profile.store = store;
-			keys = store.list();
 		}catch(IOException ioe){
 			throw new RuntimeException(ioe);
 		}
