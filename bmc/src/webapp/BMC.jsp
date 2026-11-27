@@ -159,7 +159,7 @@ if(request.getMethod().equals("POST")){
 			boolean success = false;
 			if(action.equals("GET")){
 				DATA.modifyCrates(userID, 0);//reset timer if needed
-				reply = DATA.getCrates(userID);
+				reply.put("crates",DATA.getCrates(userID));
 				success = true;
 			}else if(action.equals("PUT")){
 				success = target == null ? 
