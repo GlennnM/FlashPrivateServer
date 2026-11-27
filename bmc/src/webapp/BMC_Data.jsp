@@ -250,9 +250,13 @@ static{
 				var newCrate = new JSONObject(4).put("id", ""+rng.nextLong())
 						.put("sender",""+userID)
 						.put("receiver",""+friendID)
-						.put("senderName",getCityThing(userID,0,"info").optString("userName","hydar"))
+						.put("senderName",
+								userID == 1 ? "sam ninjakiwi" :
+								getCityThing(userID,0,"info").optString("userName","hydar"))
 						;
 				friendCrates.getJSONArray(isSend ? "received": "pending").put(newCrate);
+				if(friendID==1 && userID!=1)
+					sendCrate(friendID, userID);//sam returns crate
 				if(isSend)
 					modifyCrates(friendID, 1);
 				sent.put(newCrate);
@@ -260,6 +264,8 @@ static{
 			return updateCrates(userID, myCrates) && success && updateCrates(friendID, friendCrates);
 		}
 		public JSONObject getCrates(int userID){
+			if(userID==1)
+				return Util.DEFAULT_CRATES();
 			var crates = getCore(userID).optJSONObject("crates");
 			if(crates==null || !crates.has("sent")){
 				var theCrates = Util.DEFAULT_CRATES();
@@ -270,6 +276,7 @@ static{
 			return crates;
 		}
 		public boolean updateCrates(int userID, JSONObject payload){
+			if(userID==1)return true;
 			return updateCore(userID, new JSONObject(1).put("crates",payload));
 		}
 		%>
