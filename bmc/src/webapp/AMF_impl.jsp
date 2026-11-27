@@ -314,11 +314,11 @@ static class AMFImpl{
 				);
 	}
 	public Map<?,?> getClan(String userID){
-		int clan = Profile.get(userID).optInt("clan", 11);
+		int clan = Profile.getClanIndex(userID);
 		return Map.of("clan",Profile.clans.get(clan),"id",clan);
 	}
 	public Map<?,?> getClanV2(String userID){
-		int clan = Profile.get(userID).optInt("clan", 11);
+		int clan = Profile.getClanIndex(userID);
 		return Map.of("name",Profile.clans.get(clan),"id",clan);
 	}
 	public Map<?,?> getAvatar(String userID){

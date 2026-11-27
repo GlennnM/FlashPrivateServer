@@ -255,6 +255,12 @@ public class Profile {
 		 //-->no, just require hydar login to add friend
 		 return success[0];
 	 }
+	 public static int getClanIndex(String userID) {
+		return get(userID).optInt("clan",ThreadLocalRandom.current().nextInt(uniqueClans.size()));
+	}
+	 public static String getClan(String userID) {
+		 return uniqueClans.get(getClanIndex(userID));
+	 }
 	 //remove ava and clan sync(not needed now)
 	 public static boolean changeClan(String userID, String token, int newClan) {
 		 verifyNK(userID, token);

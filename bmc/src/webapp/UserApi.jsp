@@ -10,7 +10,7 @@
 <%!
 static volatile FileObjectStore store;
 static volatile List<String> keys;
-static final JSONObject SAM = new JSONObject(2).put("user_id",1).put("username","sam ninjakiwi");
+static final JSONObject SAM = new JSONObject(3).put("user_id",1).put("clan","kong").put("username","sam ninjakiwi");
 %>
 <%
 if(store==null){
@@ -36,8 +36,9 @@ case "user"->new JSONObject(2)
 	.put("avatar","https://avatars.nkstatic.com/mega/"+profile.optString("avatar","nk_monkey.png"));
 case "friends"->new JSONArray(
 		Util.jStreamS(profile.optJSONArray("friends",new JSONArray()))
-			.map(x->new JSONObject(2)
+			.map(x->new JSONObject(3)
 					.put("user_id", x)
+					.put("clan", Profile.getClan(x))
 					.put("username", Profile.get(x).optString("hydarUsername", profile.optString("username")))
 					)
 			.toList()
