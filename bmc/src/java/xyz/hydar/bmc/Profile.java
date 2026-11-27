@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.LongAdder;
@@ -134,7 +135,7 @@ public class Profile {
 			.put("nkToken",JSONObject.NULL)
 			.put("hydarToken",JSONObject.NULL)
 			.put("avatar","nk_monkey.png")
-			.put("clan",11)
+			.put("clan",ThreadLocalRandom.current().nextInt(uniqueClans.size()))
 			.put("timeCreated", System.currentTimeMillis())
 			.put("ap",0)
 			.put("nkoins",0)
