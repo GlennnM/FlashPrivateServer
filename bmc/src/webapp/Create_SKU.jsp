@@ -200,6 +200,7 @@
 		var allEventIDs = js(events).map(x->x.get("id")).collect(Collectors.toSet());
 		newEvents.addAll(js(events)
 				.filter(x -> x.getLong("end") > System.currentTimeMillis()).toList());
+		
 		try{
 			JSONArray customEvents = new JSONArray(
 					new String(request.getServletContext().getResourceAsStream("/" + id + "_custom_events.json").readAllBytes())
@@ -230,6 +231,7 @@
 				if(ed!=null)
 					e.put("end",LocalDate.parse(ed, MMDDYYYY).atStartOfDay(MINUS8).toInstant().toEpochMilli());
 			});
+			newEvents.removeIf(x->Set.of("remove","cancel","delete").contains(x.get("type")));
 		}catch(Exception ioe){
 			ioe.printStackTrace();
 		}

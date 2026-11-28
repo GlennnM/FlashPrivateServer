@@ -19,9 +19,12 @@
         "name": "Global Event",
 		"metadata": {
 			"Event-Preset": "ZM-TG",
-			"Event-Rewards": "3day_51m",
+			"Event-Rewards": "9day_75m",
 			"Event-Icon": "[PRESET_DEFINED]",
-			"News-Banner": "[PRESET_DEFINED]"
+			"News-Banner": "[PRESET_DEFINED]",
+			"GlobalEventData": {
+				"MaxGlobalEventScore": "1000000000"
+			}
 		},
 		"description": "",
 		"rewardType": "none",
