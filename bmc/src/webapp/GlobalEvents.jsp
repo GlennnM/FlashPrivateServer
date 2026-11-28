@@ -52,11 +52,11 @@ lastSmoothAt.accumulateAndGet(now, (old,now_)->{
 		if(n <= 0)
 			ia.remove();
 		var rng = ThreadLocalRandom.current();
-		acc.compute(e, (e_,v)->(v==null?0:v)+(int)Math.abs(q*rng.nextDouble(8,12)));
+		acc.compute(e, (e_,v)->(v==null?0:v)+(int)Math.abs(q*rng.nextDouble(0.8,1.2)));
 	}
 	store.update("globalEvents",global_->{
 		JSONObject global = global_==null ? new JSONObject() : global_;
-		acc.forEach((e, q)->global.put(e, global.optInt(e) + q));
+		acc.forEach((e, q)->global.put(e, global.optLong(e) + q));
 		return global;
 	});
 	return old + t*10000;
@@ -118,7 +118,7 @@ if(request.getMethod().equals("POST")){
 				switch(request.getParameter("a")){
 					case "balances":
 						var currs = new JSONObject();
-						events.forEach((x,v)->currs.put(x, global.optInt(x)));
+						events.forEach((x,v)->currs.put(x, global.optLong(x)));
 						resp.put("wallet",new JSONObject(1).put("currencies",currs));
 						break;
 					case "update":

@@ -1,12 +1,54 @@
 [
 	{
 		
-      "ids":["m3y9cfuz","m3y9cic5","m3y9ckt1"],
+      "id":"m3y9cfuz",
 	  "metadata":{
-         "Event-Preset":"Shambler",
+         "Event-Preset":"Stalker",
+         "--Event-Rewards":"FB",
+         "--Bounty-Theme":"--Brutal"
+      }
+	},{
+		
+      "id":"m3y9cic5",
+	  "metadata":{
+         "Event-Preset":"Shielder",
+         "--Event-Rewards":"RS",
+         "--Bounty-Theme":"--Rampage"
+      }
+	},{
+      "id":"m3y9ckt1",
+	  "metadata":{
+         "Event-Preset":"Bloater",
          "--Event-Rewards":"RS",
          "--Bounty-Theme":"--Brutal"
       }
+	},
+	{
+	  "id": "m3y9cgbx",
+	  "type": "AlphaVirus",
+	  "name": "AV",
+	  "metadata": {
+		"Event-Preset": "GeneralSettings",
+		"dynamicEventType": "alphaVirusEvent",
+		"Title": "Alpha Virus",
+		"Short-Description": "Find and hold on to the Alpha Virus for as long as possible.",
+		"Long-Description": "Find and hold on to the Alpha Virus for as long as possible to score points. Score 800 points to win and prove you're the ultimate carrier.",
+		"Key Words": {
+		  "[EVENT_NAME]": "AlphaVirus",
+		  "[EVENT_NAME_WITH_SPACING]": "Alpha Virus"
+		},
+		"Event-Rewards": "NT",
+		"modeFilter": "AlphaVirus",
+		"HighScoreEventSettings": {
+		  "MaxHighScoresRecorded": "999"
+		},
+		"MpSpTextHighlightColour": "0x00FFFF",
+		"BlackKeyChances": {
+		  "tier1": "100",
+		  "tier2": "40",
+		  "tier3": "5"
+		}
+	  }
 	},
 	{
 		"id":"hydar_global1",
@@ -23,7 +65,7 @@
 			"Event-Icon": "[PRESET_DEFINED]",
 			"News-Banner": "[PRESET_DEFINED]",
 			"GlobalEventData": {
-				"MaxGlobalEventScore": "1000000000"
+				"MaxGlobalEventScore": "400000000"
 			}
 		},
 		"description": "",
