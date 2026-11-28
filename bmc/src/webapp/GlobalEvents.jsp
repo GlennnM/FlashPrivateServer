@@ -1,3 +1,8 @@
+<%@page import="java.util.concurrent.atomic.AtomicLong"%>
+<%@page import="java.util.concurrent.ConcurrentLinkedQueue"%>
+<%@page import="java.util.concurrent.TimeUnit"%>
+<%@page import="xyz.hydar.bmc.Util"%>
+<%@page import="java.util.concurrent.atomic.AtomicInteger"%>
 <%@page import="java.util.concurrent.ThreadLocalRandom"%>
 <%@page import="java.util.Collections"%>
 <%@page import="java.util.concurrent.CopyOnWriteArrayList"%>
@@ -16,6 +21,10 @@ static volatile FileObjectStore store;
 private final static Map<Integer,String> sku_url = Map.of(14,"/9a0a8254da299947492b4e1eb15291f1.json");
 private final static Map<Integer,String> sku_sig = Map.of(14,"67779F6C9E2B50DD");
  private static final Map<Integer,Long> SKU_UPDATE_MAP = new ConcurrentHashMap<Integer,Long>();
+static record SmoothUpdate(AtomicInteger time, String event, int score){}
+ public static final ConcurrentLinkedQueue<SmoothUpdate> scoreUpdates = new ConcurrentLinkedQueue<>();
+//public static final ScheduledExecutorService smoother = Executors.newSingleThreadScheduledExecutor(Util.TFAC);
+public static final AtomicLong lastSmoothAt = new AtomicLong(System.currentTimeMillis());
 %>
 <%
 if(store==null){
@@ -29,17 +38,39 @@ if(store==null){
 		}
 	}
 }
+long now = System.currentTimeMillis();
+lastSmoothAt.accumulateAndGet(now, (old,now_)->{
+	int t = (int) (now-old)/10000;
+	if(t==0)
+		return old;
+	Map<String,Integer> acc = new HashMap<>();
+	var ia = scoreUpdates.iterator();
+	for(var x: (Iterable<SmoothUpdate>)(()->ia)){
+		String e = x.event();
+		int n = x.time().addAndGet(-t);
+		int q = x.score() * Math.min(n+t, t);
+		if(n <= 0)
+			ia.remove();
+		var rng = ThreadLocalRandom.current();
+		acc.compute(e, (e_,v)->(v==null?0:v)+(int)Math.abs(q*rng.nextDouble(8,12)));
+	}
+	store.update("globalEvents",global_->{
+		JSONObject global = global_==null ? new JSONObject() : global_;
+		acc.forEach((e, q)->global.put(e, global.optInt(e) + q));
+		return global;
+	});
+	return old + t*10000;
+});
 %> 
 <%  
 response.resetBuffer(); 
 session.invalidate();
 var MD=MessageDigest.getInstance("MD5"); 
 var HEX = HexFormat.of();
-long now = System.currentTimeMillis();
 
 if(request.getMethod().equals("POST")){  
 	String s=new String(request.getInputStream().readAllBytes(),StandardCharsets.UTF_8);
-	store.update(List.of("globalEvents"), global_->{
+	store.update("globalEvents", global_->{
 		boolean unchanged=true;
 		JSONObject global = global_==null ? new JSONObject() : global_;
 		try{
@@ -56,7 +87,7 @@ if(request.getMethod().equals("POST")){
 				throw new UnsupportedEncodingException();
 			}
 			SKU_UPDATE_MAP.compute(skuID,(id, d)->{
-				if(d==null||now-d>24*3600*1000){
+				if(d==null||now-d>1*3600*1000){
 					try{ 
 						byte[] sku_enc=request.getServletContext().getResourceAsStream(sku_url.get(skuID)).readAllBytes();
 						String data3=decrypt(sku_enc);
@@ -95,7 +126,8 @@ if(request.getMethod().equals("POST")){
 						jData.getJSONObject("currencies").toMap()
 							.forEach((x,v)->{
 								if(events.containsKey(x) && v instanceof Number q)
-									global.put(x,global.optInt(x) + (int)Math.abs(q.doubleValue()*rng.nextDouble(800,1200)));
+									scoreUpdates.add(new SmoothUpdate(new AtomicInteger(100), x, q.intValue()));
+									//global.put(x,global.optInt(x) + (int)Math.abs(q.doubleValue()*rng.nextDouble(800,1200)));
 							});
 						unchanged=false;
 						break;
