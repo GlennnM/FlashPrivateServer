@@ -229,6 +229,7 @@ if((loggedIn || targetUsername != null) && profile!=null){
 	boolean isMe = Objects.equals(userID,targetUserID);
 	int ap = profile.optInt("ap");
 	int level = Profile.getLevel(ap);
+	String levelTitle = Profile.getLevelTitle(level);
 	String clan = Profile.clans.get(profile.optInt("clan"));
 	String avatar = profile.optString("avatar");
 	if(avatar==null)avatar = "nk-monkey.png";
@@ -237,7 +238,7 @@ if((loggedIn || targetUsername != null) && profile!=null){
 	<a href='#' onclick='selectAvatar()'>
 	<img id="myAvatar" style='float:left;margin-right:10px;border-radius: 50%;object-fit: cover;' src = "https://avatars.nkstatic.com/large/<%=avatar%>" />
 	</a>
-	<b><a style="color:<%=color(level)%>">[<%=level%>]</a> 
+	<b><a title="<%=levelTitle%>" style="color:<%=color(level)%>">[<%=level%>]</a> 
 	<a id="myUsername" style="white-space: nowrap;display: inline-block; width: 140px;"><%=targetUsername%></a>
 	<script>
 		let el = $("myUsername"), size = 20;

@@ -206,10 +206,13 @@ static class AMFImpl{
 		verifyNK(userID, token);//so invalid token warning can happen early
 		if(! Profile.games.contains(game) || !currID.containsKey(game))
 			return List.of("An error occurred");
-		logUsername(userID, username);
-		Profile.update(userID, x->{
-			return token.startsWith("hyd") ? x : x.put("nkUsername", username);
-		});
+		boolean isHydar = token.startsWith("hyd");
+		if(!isHydar){
+			logUsername(userID, username);
+			Profile.update(userID, x->{
+				return x==null ? FileObjectStore.UNCHANGED : x.put("nkUsername", username);
+			});
+		}
 		List<Object> res = new ArrayList<>();
 		//get items from store table
 		var store = getStoreMap(game, context);
