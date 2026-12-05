@@ -182,7 +182,13 @@ static class AMFImpl{
 		return res;
 	}
 
-
+	public void logUsername(String userID, String username){
+		store.update("usernameLog",x->{
+			if(x==null)x=new JSONObject();
+			x.put(userID+","+username, 1);
+			return x;
+		});
+	}
 	public List<Object> getInventoryV2(String userID, String token, String game, String username,  Context context){
 		var v1 = getInventory(userID, token, game, username, context);
 		if(v1.isEmpty() || !(v1.get(0) instanceof JSONObject))
@@ -200,6 +206,7 @@ static class AMFImpl{
 		verifyNK(userID, token);//so invalid token warning can happen early
 		if(! Profile.games.contains(game) || !currID.containsKey(game))
 			return List.of("An error occurred");
+		logUsername(userID, username);
 		Profile.update(userID, x->{
 			return token.startsWith("hyd") ? x : x.put("nkUsername", username);
 		});
@@ -384,7 +391,7 @@ static class AMFImpl{
 						.put("lastSaved", System.currentTimeMillis());
 			}
 			var res = update.apply(x);
-			return res == FileObjectStore.UNCHANGED ? x : res;
+			return res == FileObjectStore.UNCHANGED ? res : x;
 		});
 	}
 	public JSONObject getSave(String userID, String game){
