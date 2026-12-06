@@ -386,7 +386,8 @@ static class AMFImpl{
 	private JSONObject updateSave(String userID, String game, UnaryOperator<JSONObject> update){
 		if(! Profile.games.contains(game))
 			return new JSONObject().put("save",JSONObject.NULL);
-		return store.update(List.of("amf", userID, game, "save"),x->{
+		var ret = new JSONObject[1];
+		store.update(List.of("amf", userID, game, "save"),x->{
 			if(x==null){
 				x = new JSONObject().put("save", JSONObject.NULL)
 						.put("neoInventory", new JSONObject())
@@ -394,8 +395,10 @@ static class AMFImpl{
 						.put("lastSaved", System.currentTimeMillis());
 			}
 			var res = update.apply(x);
-			return res == FileObjectStore.UNCHANGED ? res : x;
+			ret[0] = res == FileObjectStore.UNCHANGED ? x : res;
+			return res;
 		});
+		return ret[0];
 	}
 	public JSONObject getSave(String userID, String game){
 		return updateSave(userID, game, x->FileObjectStore.UNCHANGED);

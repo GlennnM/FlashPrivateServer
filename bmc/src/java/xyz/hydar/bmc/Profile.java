@@ -71,15 +71,18 @@ public class Profile {
 		return update(userID, x->FileObjectStore.UNCHANGED);
 	}
 	public static JSONObject update(String userID, UnaryOperator<JSONObject> update){
-		return store.update(List.of("amf", userID, "info"),x->{
+		var ret = new JSONObject[1];
+		store.update(List.of("amf", userID, "info"),x->{
 			if(x==null){
 				x = blank(userID);
 			}
 			if(!x.has("currencies"))
 				x.put("currencies", new JSONObject());
 			var res = update.apply(x);
-			return res == FileObjectStore.UNCHANGED ? res : x;
+			ret[0] = res == FileObjectStore.UNCHANGED ? x : res;
+			return res;
 		});
+		return ret[0];
 	}
 	 public static boolean isNKToken(String userID, String token){
 			try{
