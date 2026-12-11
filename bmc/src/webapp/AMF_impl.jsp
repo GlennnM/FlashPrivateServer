@@ -204,7 +204,7 @@ static class AMFImpl{
 	}
 	public List<Object> getInventory(String userID, String token, String game, String username,  Context context){
 		verifyNK(userID, token);//so invalid token warning can happen early
-		if(! Profile.games.contains(game) || !currID.containsKey(game))
+		if(! Profile.games.contains(game))
 			return List.of("An error occurred");
 		boolean isHydar = token.startsWith("hyd");
 		if(!isHydar){
