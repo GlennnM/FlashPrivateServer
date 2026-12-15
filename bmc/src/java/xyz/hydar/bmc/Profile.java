@@ -222,7 +222,7 @@ public class Profile {
 	 public static boolean addFriend(String userID, String token, String friend) {
 		 verifyNK(userID, token);
 		 boolean[] success = {true};
-		 var friendID = updateIndex(x->x).optString(friend.toLowerCase());
+		 var friendID = getIndex().optString(friend.toLowerCase());
 		 if(friendID.isEmpty() )throw new NKVerifyException("User not found, make sure they have a Hydar username");
 		 if(friendID.equals(userID))throw new NKVerifyException("User cannot be yourself");
 		 update(friendID, x->{
@@ -314,10 +314,10 @@ public class Profile {
 		 }).getString("hydarToken");
 	 }
 	 public synchronized static JSONObject changeUsername(String username, String password, String token, String newUsername) {
-		 var uid = updateIndex(x->x).optString(username);
+		 var uid = getIndex().optString(username);
 		 if(uid.isEmpty())throw new NKVerifyException("User not found");
 		 if(username == null || !isValid(newUsername))throw new NKVerifyException("Invalid username");
-		 if(updateIndex(x->x).has(newUsername) || updateIndex(x->x).has(newUsername.toLowerCase()))
+		 if(getIndex().has(newUsername) || getIndex().has(newUsername.toLowerCase()))
 			 throw new NKVerifyException("Already taken");
 		 Util.sleep(500);
 		 //if(!token.startsWith("hyd"))throw new NKVerifyException("Hydar login required for this");
@@ -346,7 +346,9 @@ public class Profile {
 	 }
 	 public static JSONObject login(String username, String password) {
 		 if(username == null)throw new NKVerifyException("User or password incorrect");
-		 var uid = updateIndex(x->x).optString(username);
+		 var uid = getIndex().optString(username);
+		 if(uid.isEmpty())
+			 throw new NKVerifyException("Can't find user");
 		 long fails = getLoginFails(uid);
 		 if(fails > 100)
 			 throw new NKVerifyException("Too many logins, try NK login instead, wait a month, or contact support at hydar dot xyz");
@@ -371,6 +373,9 @@ public class Profile {
 	 }
 	 public static boolean isValid(String username) {
 		 return username!=null && usernames.matcher(username).matches() && username.length() < 32;
+	 }
+	 public static JSONObject getIndex() {
+		 return updateIndex(x->FileObjectStore.UNCHANGED);
 	 }
 	 public static JSONObject updateIndex(UnaryOperator<JSONObject> update) {
 		 //separate index for NK, otherwise someone could take your ign?
