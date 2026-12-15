@@ -289,7 +289,7 @@ static class AMFImpl{
 		var rng = ThreadLocalRandom.current();
 		if(game0[0] != null){
 			updateSave(userID, game0[0], save->{
-				var inv = save.getJSONObject("inventory");
+				var inv = save.optJSONObject("inventory", new JSONObject());
 				ret.removeIf(x->{
 					String id = ""+x.getInt("id");
 					int nq = x.getInt("quantity") + inv.optInt(id);
