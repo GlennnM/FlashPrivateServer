@@ -283,7 +283,7 @@ static class AMFImpl{
 								&& (game0[0]==null || game.equals(game0[0]))){
 							game0[0]=game;
 							coins -= price;
-							if(curr_store.containsKey(id)){
+							if(curr_store.containsKey(id) && !"SAS TD".equals(game)){//SAS TD adds ingame
 								//these all have maxbuy 0 so no chance of refund
 								var cur = x.optJSONObject("currencies", new JSONObject());
 								int mult = "BTD5".equals(game) && Util.isChristmas() ? 2 : 1;
