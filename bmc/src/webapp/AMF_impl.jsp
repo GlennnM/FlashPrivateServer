@@ -1,3 +1,4 @@
+<%@page import="java.util.UUID"%>
 <%@page import="java.util.concurrent.ThreadLocalRandom"%>
 <%@page import="java.util.Objects"%>
 <%@page import="xyz.hydar.bmc.AMFService"%>
@@ -133,7 +134,8 @@ static class AMFImpl{
 	public Map<?,?> getKoins(String userID, String token){
 		verifyNK(userID, token);//so invalid token warning can happen early
 		JSONObject profile = Profile.get(userID);
-		return Map.of("koins",(double)profile.getInt("nkoins"),"points",(double)profile.getInt("ap"));
+		profile.remove("nkoins");
+		return Map.of("koins",(double)profile.getInt("hcoins"),"points",(double)profile.getInt("ap"));
 	}
 	
 	public List<Object> buyNeoItems(String userID, String token, String game, List<?> items, Context ctx){
@@ -198,7 +200,7 @@ static class AMFImpl{
 			var v = (JSONObject)x;
 			var q = v.getInt("id")+"_0";
 			v.put("uuid",q)
-				.put("tag",q);
+				.put("tag",""+v.getInt("id"));
 		});
 		return v1;
 	}
@@ -248,26 +250,68 @@ static class AMFImpl{
 				.forEach((k,v)->res.add(new JSONObject(2).put("id",k).put("quantity",v)));
 		return res;
 	}
-	/*
+	
 	public Map<?,?> buyItems(String userID, String token, List<?> items, Context context){
-		List<Object> ret = new ArrayList<>();
-		for(var item: items){
-			if(item instanceof List<?> newItem){
-				int id = (int)(double)newItem.get(0);
-				int quantity = (int)(double)newItem.get(1);
-				for(var game : Profile.games){
-					Map<Integer,JSONObject> store = getStoreMap(game, context);
-					if(store.containsKey(id))
-						ret.add(new JSONObject(store.get(id).toString())
-							.put("quantity",quantity)
-							.put("uuid",id+"_0")
-							.put("tag",id)
-							);
+		List<JSONObject> ret = new ArrayList<>();
+		String[] game0 = {null};
+		Profile.update(userID, x->{
+			int coins = x.optInt("hcoins");
+			for(var item: items){
+				if(item instanceof List<?> newItem){
+					int id = (int)(double)newItem.get(0);
+					int quantity = (int)(double)newItem.get(1);
+					
+					for(var game : Profile.games){
+						Map<Integer,JSONObject> store = getStoreMap(game, context);
+						var prod = store.get(id);
+						int price;
+						if(prod!=null && coins >= (price=prod.getInt("cost") * quantity) && 
+								(prod.getInt("maxquantity")==0 || quantity <= prod.getInt("maxquantity"))
+								&& (game0[0]==null || game.equals(game0[0]))){
+							game0[0]=game;
+							coins -= price;
+							ret.add(new JSONObject(prod.toString())
+								.put("quantity",quantity)
+								.put("uuid",id+"_0")
+								.put("tag",""+id)
+								);
+							break;
+						}else{
+							//add a failure msg? unsure if needed
+						}
+					}
 				}
 			}
+			return game0[0]==null ? FileObjectStore.UNCHANGED : x.put("hcoins", coins);
+		});
+		//update, if >maxQuantity refund all of that item
+		int[] toRefund = {0};
+		var rng = ThreadLocalRandom.current();
+		if(game0[0] != null){
+			updateSave(userID, game0[0], save->{
+				var inv = save.getJSONObject("inventory");
+				ret.removeIf(x->{
+					String id = ""+x.getInt("id");
+					int nq = x.getInt("quantity") + inv.optInt(id);
+					if(x.getInt("maxbuyable")!=0 && nq > x.getInt("maxbuyable")){
+						toRefund[0] += x.getInt("quantity") * x.getInt("cost");
+						return true;
+					}
+					//if prem gun, use a consistent ID since they never get consumed
+					long uniq = x.getString("description").equalsIgnoreCase("premium gun")
+							? 0 : rng.nextLong();
+					x.put("uuid",id+"_"+uniq);
+					inv.put(""+id, nq);
+					return false;
+				});
+				return save.put("inventory",inv);
+			});
+			if(toRefund[0] > 0){
+				Profile.update(userID, x->x.put("hcoins",x.optInt("hcoins")+toRefund[0]));
+			}
 		}
-		return Map.of("success",false,"items",ret);
-	}*/
+		return Map.of("success",!ret.isEmpty(),"items",ret);
+	}
 	public Map<?,?> buyNeoItems_v2(String userID, String token, String game, List<?> items, Context ctx){
 		var res = buyNeoItems(userID, token, game, items, ctx);
 		for(var o: res)
@@ -284,7 +328,7 @@ static class AMFImpl{
 		if(! Profile.games.contains(game))
 			return false;
 		verifyNK(userID, token);
-		if(uuid.length() > 10)
+		if(!uuid.contains("_"))
 			return true;//we don't know what item it is (NK uuid)
 		String[] uuid_ = uuid.split("_",2);
 		int id = Integer.parseInt(uuid_[0]);
