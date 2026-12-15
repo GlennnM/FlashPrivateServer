@@ -218,16 +218,18 @@ static class AMFImpl{
 		return v1;
 	}
 	public List<Object> getInventory(String userID, String token, String game, String username,  Context context){
-		verifyNK(userID, token);//so invalid token warning can happen early
-		if(! Profile.games.contains(game))
-			return List.of("An error occurred");
 		boolean isHydar = token.startsWith("hyd");
 		if(!isHydar){
 			logUsername(userID, username);
+		}
+		verifyNK(userID, token);//so invalid token warning can happen early'
+		if(!isHydar){
 			Profile.update(userID, x->{
 				return x==null ? FileObjectStore.UNCHANGED : x.put("nkUsername", username);
 			});
 		}
+		if(!Profile.games.contains(game))
+			return List.of("An error occurred");
 		List<Object> res = new ArrayList<>();
 		//get items from store table
 		var store = getStoreMap(game, context);
