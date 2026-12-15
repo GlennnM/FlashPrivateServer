@@ -6,6 +6,9 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.LocalDateTime;
+import java.time.Month;
+import java.time.ZoneId;
 import java.util.Base64;
 import java.util.Spliterators;
 import java.util.concurrent.ThreadFactory;
@@ -34,6 +37,12 @@ public class Util{
 			tmp=Thread::new;
 		}
 		TFAC=tmp;
+	}
+	public static boolean isChristmas() {
+		var ldt = LocalDateTime.now(ZoneId.of("America/New_York"));
+		return (ldt.getMonth() == Month.NOVEMBER && ldt.getDayOfMonth() > 28) ||
+				ldt.getMonth() == Month.DECEMBER || 
+				(ldt.getMonth() == Month.JANUARY && ldt.getDayOfMonth() < 3);
 	}
 	 public static String hash(String input){
 		 try{

@@ -70,6 +70,7 @@ static class AMFImpl{
 	static final JSONObject nk_store = new JSONObject();
 	static volatile Map<String, Map<Integer, JSONObject>> nk_store_map = null;
 	static final JSONObject nk_ach = new JSONObject();
+	static volatile Map<Integer,Integer> curr_store = null;
 	static final Map<String, Integer> currID = Map.of("BTD5", 1, "SAS TD", 2, "Battles", 5, "BSM2", 6, "MonkeyCity", 7, "SAS4", 9);
 	public AMFImpl(ObjectStore store){
 		this.store = store;
@@ -99,6 +100,18 @@ static class AMFImpl{
 	public JSONArray getStore(String game, Context ctx){
 		if(nk_store.isEmpty()){
 			synchronized(nk_store){
+				if(curr_store==null){
+					try{
+						Path c = Path.of(ctx.getRealPath("/amf_data/currencies.json"));
+						curr_store = new JSONObject(Files.readString(c))
+								.toMap().entrySet().stream()
+								.collect(
+									Collectors.toMap(x->Integer.parseInt(x.getKey()), x->(int)x.getValue())
+								);
+					}catch(IOException ioe){
+						ioe.printStackTrace();
+					}
+				}
 				for(String g: Profile.games){
 					try{
 						Path f = Path.of(ctx.getRealPath("/amf_data/store/" + g.replace(":","") +".json"));
@@ -265,16 +278,22 @@ static class AMFImpl{
 						Map<Integer,JSONObject> store = getStoreMap(game, context);
 						var prod = store.get(id);
 						int price;
-						if(prod!=null && coins >= (price=prod.getInt("cost") * quantity) && 
+						if(prod!=null && coins >= (price=prod.getInt("salecost") * quantity) && 
 								(prod.getInt("maxquantity")==0 || quantity <= prod.getInt("maxquantity"))
 								&& (game0[0]==null || game.equals(game0[0]))){
 							game0[0]=game;
 							coins -= price;
+							if(curr_store.containsKey(id)){
+								//these all have maxbuy 0 so no chance of refund
+								var cur = x.optJSONObject("currencies", new JSONObject());
+								int mult = "BTD5".equals(game) && Util.isChristmas() ? 2 : 1;
+								x.put("currencies",cur.put(game, cur.optInt(game) + curr_store.get(id) * mult));
+							}
 							ret.add(new JSONObject(prod.toString())
-								.put("quantity",quantity)
-								.put("uuid",id+"_0")
-								.put("tag",""+id)
-								);
+									.put("quantity",quantity)
+									.put("uuid",id+"_0")
+									.put("tag",""+id)
+									);
 							break;
 						}else{
 							//add a failure msg? unsure if needed
@@ -294,7 +313,7 @@ static class AMFImpl{
 					String id = ""+x.getInt("id");
 					int nq = x.getInt("quantity") + inv.optInt(id);
 					if(x.getInt("maxbuyable")!=0 && nq > x.getInt("maxbuyable")){
-						toRefund[0] += x.getInt("quantity") * x.getInt("cost");
+						toRefund[0] += x.getInt("quantity") * x.getInt("salecost");
 						return true;
 					}
 					//if prem gun, use a consistent ID since they never get consumed
