@@ -375,7 +375,7 @@ public class Profile {
 		 return username!=null && usernames.matcher(username).matches() && username.length() < 32;
 	 }
 	 public static JSONObject getIndex() {
-		 return updateIndex(x->FileObjectStore.UNCHANGED);
+		 return updateIndex(x->x==null?new JSONObject():FileObjectStore.UNCHANGED);
 	 }
 	 public static JSONObject updateIndex(UnaryOperator<JSONObject> update) {
 		 //separate index for NK, otherwise someone could take your ign?
