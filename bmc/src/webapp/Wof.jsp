@@ -25,9 +25,14 @@ if(store==null){
 		}
 	}
 }
-//String user = request.getParameter("user");
+String user = request.getParameter("userid");
+String token = request.getParameter("token");
+String level = request.getParameter("lvl");
+String op = request.getParameter("op");
 //var profile = Profile.get(user);
 response.setContentType("application/json");
 response.resetBuffer();
-out.print(
-Wof.getWheel("24095321").toString());%>
+out.print((switch(op){
+	case "claim"->Wof.claimReward(user, Integer.parseInt(level));
+	default->Wof.getWheel(user);
+}).toString());%>

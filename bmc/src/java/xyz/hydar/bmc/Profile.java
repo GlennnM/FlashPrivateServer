@@ -84,6 +84,55 @@ public class Profile {
 		});
 		return ret[0];
 	}
+	public static JSONObject updateSave(String userID, String game, UnaryOperator<JSONObject> update){
+		if(! Profile.games.contains(game))
+			return new JSONObject().put("save",JSONObject.NULL);
+		var ret = new JSONObject[1];
+		store.update(List.of("amf", userID, game, "save"),x->{
+			if(x==null){
+				x = new JSONObject().put("save", JSONObject.NULL)
+						.put("neoInventory", new JSONObject())
+						.put("inventory", JSONObject.NULL)
+						.put("lastSaved", System.currentTimeMillis());
+			}
+			var res = update.apply(x);
+			ret[0] = res == FileObjectStore.UNCHANGED ? x : res;
+			return res;
+		});
+		return ret[0];
+	}
+	public static JSONObject getSave(String userID, String game){
+		return updateSave(userID, game, x->FileObjectStore.UNCHANGED);
+	}
+	public static Double setSaveOffset(String userID, String token, String game, int nkid){
+		verifyNK(userID, token);
+		return updateSave(userID, game, x->{
+			//account for nk only increasing id by 1 on resync
+			int hTID = (int)x.optJSONObject("save", new JSONObject()).optDouble("transid");
+			int hOffset = hTID - nkid;
+			x.getJSONObject("save").put("transid", nkid);
+			if(hOffset!=0)
+				x.put("offset", hTID - nkid);
+			return x;
+		}).getJSONObject("save").getDouble("transid");
+	}
+	public static Double saveData(String userID, String token, String game, Map<?,?> data){
+		int transid = (int) (double) data.get("transid");//xd
+		verifyNK(userID, token);
+		return updateSave(userID, game, x->{
+			var save = x.optJSONObject("save", new JSONObject());
+			int hTID = (int)save.optDouble("transid", -1d);
+			int hOffset = x.optInt("offset");
+			//TODO: does hOffset need to be used at all? the client will use the lower one
+			if((save==null || save == JSONObject.NULL || transid >= (hTID /*+ hOffset*/)) 
+					//&& !Objects.equals(save.get("data"), data.get("data"))
+					){
+				x.put("save", new JSONObject(data).put("transid", Math.max(transid, hTID+1)))
+					.put("lastSaved", System.currentTimeMillis());
+			}
+			return x;
+		}).getJSONObject("save").getDouble("transid");
+	}
 	 public static boolean isNKToken(String userID, String token){
 			try{
 				HttpClient client = HttpClient.newBuilder().followRedirects(Redirect.NORMAL).build();

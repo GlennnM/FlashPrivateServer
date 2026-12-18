@@ -127,7 +127,7 @@ static{
 			String token=(String)args.get(1);
 			String gameName = (String)args.get(2);
 			int nkid = (int)(double)args.get(3);
-			DATA.setSaveOffset(userID, token, gameName, nkid);
+			Profile.setSaveOffset(userID, token, gameName, nkid);
 			return 1;
 		}
 	}.inputs("userID","token","gameName",1.0).register();
@@ -242,7 +242,7 @@ static{
 			String token=(String)args.get(1);
 			String game=(String)args.get(2); 
 			Map<?,?> save=(Map<?,?>)args.get(3);
-			return DATA.saveData(userID, token, game, save);
+			return Profile.saveData(userID, token, game, save);
 		}
 	}.inputs("userID","token","gameName","OBJECT").register();
 

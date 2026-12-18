@@ -122,7 +122,7 @@ static class AMFImpl{
 				}
 			}
 		}
-		return nk_store.getJSONArray(game);
+		return nk_store.optJSONArray(game);
 	}
 	public Map<Integer, JSONObject> getStoreMap(String game, Context ctx){
 		if(nk_store_map == null){
@@ -189,7 +189,7 @@ static class AMFImpl{
 		});
 		//an integer is your balance, a list contains all the new items
 		//??????
-		updateSave(userID, game, x->{
+		Profile.updateSave(userID, game, x->{
 			JSONObject neoInv = x.getJSONObject("neoInventory");
 			itemsToAdd.forEach((k,v)->neoInv.put(""+k, neoInv.optInt(""+k) + v));
 			return x;
@@ -234,7 +234,7 @@ static class AMFImpl{
 		//get items from store table
 		var store = getStoreMap(game, context);
 		
-		var inv = getSave(userID, game)
+		var inv = Profile.getSave(userID, game)
 				.optJSONObject("inventory");
 		if (inv == null || inv == JSONObject.NULL) return List.of();
 		inv.toMap()
@@ -248,7 +248,7 @@ static class AMFImpl{
 	}
 	public void importInventory(String userID, String token, String game, Map<?,?> inventory){
 		verifyNK(userID, token);//so invalid token warning can happen early
-		updateSave(userID, game, x->{
+		Profile.updateSave(userID, game, x->{
 			inventory.keySet().stream().mapToInt(q->Integer.parseInt((String)q) + (int)(double)inventory.get(q)).sum();
 			x.put("inventory", inventory);
 			return x;
@@ -259,7 +259,7 @@ static class AMFImpl{
 			return List.of("An error occurred");
 		verifyNK(userID, token);
 		List<Object> res = new ArrayList<>();
-		getSave(userID, game)
+		Profile.getSave(userID, game)
 				.getJSONObject("neoInventory")
 				.toMap()
 				.forEach((k,v)->res.add(new JSONObject(2).put("id",k).put("quantity",v)));
@@ -309,7 +309,7 @@ static class AMFImpl{
 		int[] toRefund = {0};
 		var rng = ThreadLocalRandom.current();
 		if(game0[0] != null){
-			updateSave(userID, game0[0], save->{
+			Profile.updateSave(userID, game0[0], save->{
 				var inv = save.optJSONObject("inventory", new JSONObject());
 				ret.removeIf(x->{
 					String id = ""+x.getInt("id");
@@ -353,7 +353,7 @@ static class AMFImpl{
 			return true;//we don't know what item it is (NK uuid)
 		String[] uuid_ = uuid.split("_",2);
 		int id = Integer.parseInt(uuid_[0]);
-		updateSave(userID, game, x->{
+		Profile.updateSave(userID, game, x->{
 			var inv = x.optJSONObject("inventory", new JSONObject());
 			int newQuantity = inv.optInt(""+id)-1;
 			if(newQuantity >= 1)
@@ -369,7 +369,7 @@ static class AMFImpl{
 			return false;
 		verifyNK(userID, token);
 		//wipe inv since this only happens in bmc, where the "neo prems" are always consumed instantly
-		updateSave(userID, game, x->x.put("neoInventory", new JSONObject()));
+		Profile.updateSave(userID, game, x->x.put("neoInventory", new JSONObject()));
 		return true;
 	}
 	public Map<?,?> getNeoInventory_v2(String userID, String token, String game){
@@ -448,57 +448,9 @@ static class AMFImpl{
 	%>
 	<%-- SAVE --%>
 	<%!
-	private JSONObject updateSave(String userID, String game, UnaryOperator<JSONObject> update){
-		if(! Profile.games.contains(game))
-			return new JSONObject().put("save",JSONObject.NULL);
-		var ret = new JSONObject[1];
-		store.update(List.of("amf", userID, game, "save"),x->{
-			if(x==null){
-				x = new JSONObject().put("save", JSONObject.NULL)
-						.put("neoInventory", new JSONObject())
-						.put("inventory", JSONObject.NULL)
-						.put("lastSaved", System.currentTimeMillis());
-			}
-			var res = update.apply(x);
-			ret[0] = res == FileObjectStore.UNCHANGED ? x : res;
-			return res;
-		});
-		return ret[0];
-	}
-	public JSONObject getSave(String userID, String game){
-		return updateSave(userID, game, x->FileObjectStore.UNCHANGED);
-	}
-	public Object getSaveData(String userID, String game){
-		return game.equals("MonkeyCity") ? null : getSave(userID, game).get("save");
-	}
-	public Double setSaveOffset(String userID, String token, String game, int nkid){
-		verifyNK(userID, token);
-		return updateSave(userID, game, x->{
-			//account for nk only increasing id by 1 on resync
-			int hTID = (int)x.optJSONObject("save", new JSONObject()).optDouble("transid");
-			int hOffset = hTID - nkid;
-			x.getJSONObject("save").put("transid", nkid);
-			if(hOffset!=0)
-				x.put("offset", hTID - nkid);
-			return x;
-		}).getJSONObject("save").getDouble("transid");
-	}
-	public Double saveData(String userID, String token, String game, Map<?,?> data){
-		int transid = (int) (double) data.get("transid");//xd
-		verifyNK(userID, token);
-		return updateSave(userID, game, x->{
-			var save = x.optJSONObject("save", new JSONObject());
-			int hTID = (int)save.optDouble("transid", -1d);
-			int hOffset = x.optInt("offset");
-			//TODO: does hOffset need to be used at all? the client will use the lower one
-			if((save==null || save == JSONObject.NULL || transid >= (hTID /*+ hOffset*/)) 
-					//&& !Objects.equals(save.get("data"), data.get("data"))
-					){
-				x.put("save", new JSONObject(data).put("transid", Math.max(transid, hTID+1)))
-					.put("lastSaved", System.currentTimeMillis());
-			}
-			return x;
-		}).getJSONObject("save").getDouble("transid");
+
+	public static Object getSaveData(String userID, String game){
+		return game.equals("MonkeyCity") ? null : Profile.getSave(userID, game).get("save");
 	}
 
 }
