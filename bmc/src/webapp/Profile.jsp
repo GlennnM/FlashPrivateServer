@@ -129,6 +129,14 @@ margin:0px;
     text-align:center;
     top: 30px;
 }
+#wof{
+	animation: spin 0.2s infinite linear;
+}
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
 </style>
 <div id="avatarSelector" class="selector" hidden=1>
 <a style="grid-column: 1 / -1;">Select avatar...<br></a>
@@ -232,6 +240,8 @@ if((loggedIn || targetUsername != null) && profile!=null){
 	String levelTitle = Profile.getLevelTitle(level);
 	String clan = Profile.clans.get(profile.optInt("clan"));
 	String avatar = profile.optString("avatar");
+	int wofs = !isMe ? 0 : (level+1 - profile.optInt("wof",2));
+	boolean hasWof = isMe && wofs > 0;
 	if(avatar==null)avatar = "nk-monkey.png";
 	%>
 	<p class="hydarLogo" id="leftCol" style="color:rgb(255,255,255);font-family:calibri, arial; font-size:20px;margin:15px">
@@ -246,7 +256,13 @@ if((loggedIn || targetUsername != null) && profile!=null){
 	        el.style.fontSize = size + "px";
 	</script>
 	<br> 
-	<%=miniHydar%>&nbsp;<%=ap%></b><br>
+	<%=miniHydar%>&nbsp;<%=ap%></b>
+	<% if(hasWof && version!=null/*5.4+*/){%>
+		<a onclick='window.nkarchive.sendUserData("open-wof")' href="#">
+		<img id="wof" title="Get your level spin! (x<%=wofs%>)" src = https://hydar.xyz/images/notifhydar.png style='width:20px;height:20px;' alt='Hydar'>
+		</a>
+	<%} %>
+	<br>
 	<a onclick='selectClan()' id="myClan" href="#">
 	<b style = "color:<%=color(clan) %>"><%=image(clan)%>&nbsp;<%=clan%></b>
 	</a>

@@ -1248,5 +1248,22 @@
       "categories":[
          "Action Games"
       ]
-   }
+   },
+   "wof":{
+	  "game":"wof",
+	  "gameTitle":"Wheel of Fate",
+	  "swfSize":{
+		 "width":800,
+		 "height":620
+	  },
+	  "swfURL":"https://ninjakiwifiles.com/Games/gameswfs/WheelOfFate.swf",
+	  "thumbURL":"/img/thumbs/bloonstd5.jpg",
+	  "nkBar":true,
+	  "playable":false,
+	  "maintainAspectRatio":true,
+	  "fullscreenable":true,
+	  "resizable":true,
+	  "categories":[
+	  ]
+	}
 }

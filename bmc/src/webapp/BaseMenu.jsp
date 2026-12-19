@@ -29,6 +29,7 @@ static final int tab=0;
 <%
 BiConsumer<String,Integer> toJS = (x, v)->{
 	if(v<0)v=0;
+	if(x==null)return;
 	%><script>
 	window["jsp<%=v%>"] = decodeURIComponent("<%=URLEncoder.encode(x, UTF_8)%>").replace(/\+/g, " ");
 	</script>
@@ -80,6 +81,9 @@ String qUsername = request.getParameter("username");
 String qUserID = request.getParameter("userID");
 String qToken = request.getParameter("token");
 String qSaveMode = request.getParameter("saveMode");
+String qVersion = request.getParameter("version");
+if(qVersion!=null)
+	session.setAttribute("version", qVersion);
 if(qUserID!=null){
 	try{
 		Profile.verifyNK(qUserID, qToken);
@@ -99,6 +103,7 @@ String username = (String)session.getAttribute("username");
 String userID = (String)session.getAttribute("userID");
 String token = (String)session.getAttribute("token");
 String saveMode = (String)session.getAttribute("saveMode");
+String version = (String)session.getAttribute("version");
 boolean noHydar = "NK_ONLY".equals(saveMode) || "NONE".equals(saveMode);
 boolean noNK = "HYDAR_ONLY".equals(saveMode) || "NONE".equals(saveMode);
 boolean loggedIn = userID != null;

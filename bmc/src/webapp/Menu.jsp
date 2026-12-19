@@ -95,10 +95,12 @@ if(request.getMethod().equals("POST")){
 	
 		case "login":
 			toJS.accept(request.getParameter("loginU"), 1);
+			toJS.accept(version, 5);
 			var login = Profile.login(request.getParameter("loginU"), request.getParameter("loginP"));
 			%>
 			<script>
 			let login = <%=login%>;
+			let version = window.jsp5;
 			window.nkarchive?.sendUserData(login);
 			if(!window.nkarchive && <%=isNKA%>)
 			{
@@ -108,7 +110,9 @@ if(request.getMethod().equals("POST")){
 				setTimeout(hidePopups, 10000);
 			}
 			login.userID = login.id;
-			window.location.search = new URLSearchParams(login).toString();
+			let usp = new URLSearchParams(login);
+			if(version)usp.set("version",version);
+			window.location.search = usp.toString();
 			</script>
 			<%
 			//window.nkarchive.sendUserData(flashvars);
@@ -116,11 +120,13 @@ if(request.getMethod().equals("POST")){
 		case "register":
 			toJS.accept(request.getParameter("loginU"), 3);
 			toJS.accept(request.getParameter("email"), 4);
+			toJS.accept(version, 5);
 			var reg = Profile.registerNew(request.getParameter("loginU"), request.getParameter("email"),request.getParameter("loginP"), request.getParameter("loginP2"));
 
 			%>
 			<script>
 			let login = <%=reg%>;
+			let version = window.jsp5;
 			window.nkarchive?.sendUserData(login);
 			if(!window.nkarchive && <%=isNKA%>)
 			{
@@ -130,7 +136,9 @@ if(request.getMethod().equals("POST")){
 				setTimeout(hidePopups, 10000);
 			}
 			login.userID = login.id;
-			window.location.search = new URLSearchParams(login).toString();
+			let usp = new URLSearchParams(login);
+			if(version)usp.set("version",version);
+			window.location.search = usp.toString();
 			</script>
 			<%
 			break;  
