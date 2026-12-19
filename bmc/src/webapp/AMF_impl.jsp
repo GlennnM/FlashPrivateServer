@@ -1,3 +1,5 @@
+<%@page import="java.util.concurrent.ConcurrentHashMap"%>
+<%@page import="java.util.function.Predicate"%>
 <%@page import="java.util.UUID"%>
 <%@page import="java.util.concurrent.ThreadLocalRandom"%>
 <%@page import="java.util.Objects"%>
@@ -71,6 +73,8 @@ static class AMFImpl{
 	static volatile Map<String, Map<Integer, JSONObject>> nk_store_map = null;
 	static final JSONObject nk_ach = new JSONObject();
 	static volatile Map<Integer,Integer> curr_store = null;
+	//prem guns and char slots (consumables need to be unique for game to stack them)
+	static final Set<String> sas4NotUnique = Set.of("625","725","726","727","728","729","730","748","749","750","751","752","753","754","755","756","757","758","759","760","761","762","763","764");
 	static final Map<String, Integer> currID = Map.of("BTD5", 1, "SAS TD", 2, "Battles", 5, "BSM2", 6, "MonkeyCity", 7, "SAS4", 9);
 	public AMFImpl(ObjectStore store){
 		this.store = store;
@@ -204,18 +208,26 @@ static class AMFImpl{
 			return x;
 		});
 	}
-	public List<Object> getInventoryV2(String userID, String token, String game, String username,  Context context){
+	public List<? extends Object> getInventoryV2(String userID, String token, String game, String username,  Context context){
 		var v1 = getInventory(userID, token, game, username, context);
 		if(v1.isEmpty() || !(v1.get(0) instanceof JSONObject))
 			return v1;
+		Predicate<JSONObject> notUniq = x-> !"SAS4".equals(game) || sas4NotUnique.contains(""+x.getInt("id"));
+		
 		var rng = ThreadLocalRandom.current();
-		v1.forEach(x->{
-			var v = (JSONObject)x;
-			var q = v.getInt("id")+"_0";
-			v.put("uuid",q)
-				.put("tag",""+v.getInt("id"));
-		});
-		return v1;
+		return v1.stream().map(x->(JSONObject)x)
+			.flatMap(x->
+				//sas4 consumables specifically need unique id's
+				notUniq.test(x) ? Stream.of(x) :
+				Stream.generate(()->new JSONObject(x.toString()).put("quantity",1))
+					.limit(x.getInt("quantity"))
+			).map(x->{
+				int id = x.getInt("id");
+				var q = id+"_"+(notUniq.test(x) ? "0" : Long.toHexString(ThreadLocalRandom.current().nextLong()));
+				return x.put("uuid",q)
+					.put("tag",""+id);
+			}
+		).toList();
 	}
 	public List<Object> getInventory(String userID, String token, String game, String username,  Context context){
 		boolean isHydar = token.startsWith("hyd");
@@ -353,14 +365,25 @@ static class AMFImpl{
 			return true;//we don't know what item it is (NK uuid)
 		String[] uuid_ = uuid.split("_",2);
 		int id = Integer.parseInt(uuid_[0]);
+		IO.println("Consuming "+uuid);
 		Profile.updateSave(userID, game, x->{
+			//sas4 will try to claim each item 2-5 times in a row
+			var consumed = x.optJSONArray("consumed", new JSONArray());
+			if(Util.jStreamS(consumed).anyMatch(uuid_[1]::equals))
+				return x;
+			else if(uuid_[1].length() > 7)
+				x.put("consumed",consumed.put(uuid_[1]));
 			var inv = x.optJSONObject("inventory", new JSONObject());
 			int newQuantity = inv.optInt(""+id)-1;
 			if(newQuantity >= 1)
 				inv.put(""+id,newQuantity);
-			else
+			else{
 				inv.remove(""+id);
-			return x;
+				//claiming over
+				if("SAS4".equals(game) && sas4NotUnique.containsAll(inv.keySet()))
+					x.remove("consumed");
+			}
+			return x.put("inventory", inv);
 		});
 		return true;
 	}

@@ -59,7 +59,7 @@ public class Wof{
 				new Reward(SASTD, 10, 50,80, 100,20),//st
 				new Reward(MEDS, 10, 10,80, 25,20),// meds
 				new Reward(MMMEDS, 2, 200),//mm+meds (meds=mm/8)
-				new Reward(S4C, 19, 1,95, 2,5),//s4
+				new Reward(S4C, 19, 1,80, 2,20),//s4
 				new Reward(BS, 20, 5,60, 10,30, 20,10),// bs
 				new Reward(BOX1, 9, 1,80, 99,20)//boxes
 				//"prizetext_13", new Reward(2, 1)//boxes2
