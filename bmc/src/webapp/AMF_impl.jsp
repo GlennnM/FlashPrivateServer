@@ -72,6 +72,7 @@ static class AMFImpl{
 	static final JSONObject nk_store = new JSONObject();
 	static volatile Map<String, Map<Integer, JSONObject>> nk_store_map = null;
 	static final JSONObject nk_ach = new JSONObject();
+	static volatile Map<Integer,String> premBuildings = null;
 	static volatile Map<Integer,Integer> curr_store = null;
 	//prem guns and char slots (consumables need to be unique for game to stack them)
 	static final Set<String> sas4NotUnique = Set.of("625","725","726","727","728","729","730","748","749","750","751","752","753","754","755","756","757","758","759","760","761","762","763","764");
@@ -111,6 +112,12 @@ static class AMFImpl{
 								.toMap().entrySet().stream()
 								.collect(
 									Collectors.toMap(x->Integer.parseInt(x.getKey()), x->(int)x.getValue())
+								);
+						c = Path.of(ctx.getRealPath("/amf_data/premBuildings.json"));
+						premBuildings = new JSONObject(Files.readString(c))
+								.toMap().entrySet().stream()
+								.collect(
+									Collectors.toMap(x->Integer.parseInt(x.getKey()), x->(String)x.getValue())
 								);
 					}catch(IOException ioe){
 						ioe.printStackTrace();
@@ -225,7 +232,7 @@ static class AMFImpl{
 				int id = x.getInt("id");
 				var q = id+"_"+(notUniq.test(x) ? "0" : Long.toHexString(ThreadLocalRandom.current().nextLong()));
 				return x.put("uuid",q)
-					.put("tag",""+id);
+					.put("tag",premBuildings.getOrDefault(id, "hydar"));
 			}
 		).toList();
 	}
@@ -287,7 +294,7 @@ static class AMFImpl{
 				if(item instanceof List<?> newItem){
 					int id = (int)(double)newItem.get(0);
 					int quantity = (int)(double)newItem.get(1);
-					
+					String tag = newItem.size()>2 ? (String)newItem.get(2) : "hydar";
 					for(var game : Profile.games){
 						Map<Integer,JSONObject> store = getStoreMap(game, context);
 						var prod = store.get(id);
@@ -306,7 +313,7 @@ static class AMFImpl{
 							ret.add(new JSONObject(prod.toString())
 									.put("quantity",quantity)
 									.put("uuid",id+"_0")
-									.put("tag",""+id)
+									.put("tag",tag)
 									);
 							break;
 						}else{
@@ -326,13 +333,13 @@ static class AMFImpl{
 				ret.removeIf(x->{
 					String id = ""+x.getInt("id");
 					int nq = x.getInt("quantity") + inv.optInt(id);
-					if(x.getInt("maxbuyable")!=0 && nq > x.getInt("maxbuyable")){
+					if(!premBuildings.containsKey(x.getInt("id")) && 
+							x.getInt("maxbuyable")!=0 && nq > x.getInt("maxbuyable")){
 						toRefund[0] += x.getInt("quantity") * x.getInt("salecost");
 						return true;
 					}
 					//if prem gun, use a consistent ID since they never get consumed
-					long uniq = x.getString("description").equalsIgnoreCase("premium gun")
-							? 0 : rng.nextLong();
+					String uniq = sas4NotUnique.contains(id) ? "0" : Long.toHexString(rng.nextLong());
 					x.put("uuid",id+"_"+uniq);
 					inv.put(""+id, nq);
 					return false;
@@ -365,7 +372,6 @@ static class AMFImpl{
 			return true;//we don't know what item it is (NK uuid)
 		String[] uuid_ = uuid.split("_",2);
 		int id = Integer.parseInt(uuid_[0]);
-		IO.println("Consuming "+uuid);
 		Profile.updateSave(userID, game, x->{
 			//sas4 will try to claim each item 2-5 times in a row
 			var consumed = x.optJSONArray("consumed", new JSONArray());
