@@ -1,6 +1,6 @@
 
-$VERSION = "5.4"
-$SIZE = 86925582
+$VERSION = "5.4.1"
+$SIZE = 87323199
 $win_steam =${env:ProgramFiles(x86)}+"\Steam\steamapps\common\Ninja Kiwi Archive\resources"
 $win_standalone1=${env:LocalAppData}+"\Programs\Ninja Kiwi Archive\resources"
 $win_standalone2=${env:ProgramFiles}+"\Ninja Kiwi\Ninja Kiwi Archive\resources"
@@ -58,6 +58,11 @@ function DownloadThenExtract([string]$cache,[string]$zippath,[string]$downloadpa
                 "`nArchive was probably not closed, or you don't have permissions. Installation failed."
                 return
             }
+        }
+        try{
+	    	Remove-Item -Path $cache'/app.asar.sig' -ErrorAction Stop
+        }catch{
+            
         }
 		"`nExtracting..."
 		try {

@@ -10,7 +10,7 @@ fi
 
 echo "Detected version: $ver"
 
-if [ "$ver" != "5.4" ]; then
+if [ "$ver" != "5.4.1" ]; then
     echo "Version does not match latest. Update at https://github.com/GlennnM/FlashPrivateServer" >&2
     exit 1
 fi
@@ -33,6 +33,7 @@ for p in "${paths[@]}"; do
         found_install=1
         echo "Found Ninja Kiwi Archive installation at: $p"
         rm -vf "$p/appv.asar"
+        rm -vf "$p/app.asar.sig"
         mv -vf "$p/app.asar" "$p/appv.asar"
         unzip app.zip -d "$p" &&
         ((count_extracted++))
