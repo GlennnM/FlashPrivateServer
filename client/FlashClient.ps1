@@ -1,6 +1,6 @@
 
-$VERSION = "5.3.1"
-$SIZE = 86556829
+$VERSION = "5.4"
+$SIZE = 86925582
 $win_steam =${env:ProgramFiles(x86)}+"\Steam\steamapps\common\Ninja Kiwi Archive\resources"
 $win_standalone1=${env:LocalAppData}+"\Programs\Ninja Kiwi Archive\resources"
 $win_standalone2=${env:ProgramFiles}+"\Ninja Kiwi\Ninja Kiwi Archive\resources"
