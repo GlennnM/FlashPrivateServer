@@ -100,7 +100,6 @@ public class Wof{
 	public static String claimReward(String userID, int level) {
 		//increment wof counter
 		//switch on ID to add reward
-
 		var user = Profile.get(userID);
 		int realLevel = Profile.getLevel(user.optInt("ap")); int nextWof = user.optInt("wof",2);
 		if(realLevel < nextWof || nextWof != level)return null;
@@ -123,13 +122,13 @@ public class Wof{
 		});
 		if(id == S4C || id == BOX1) {
 			Profile.updateSave(userID, "SAS4", x->{
-				var inv = x.getJSONObject("inventory");
+				var inv = x.optJSONObject("inventory", new JSONObject());
 				if(id==S4C)inv.put("623", inv.optInt("623") + roll.amount());
 				else{
 					String sku = roll.amount() >= 99 ? "609" : "607";
 					inv.put(sku, inv.optInt(sku) + 1);
 				}
-				return x;
+				return x.put("inventory",inv);
 			});
 		}
 		// get the next wheel in order based on wof counter (send correct msg if no avail)
