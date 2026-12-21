@@ -107,7 +107,7 @@ public class Wof{
 		var roll = getReward(categories, Long.parseLong(userID), nextWof, true);
 		int id = roll.r().id;
 		Profile.update(userID, x->{
-			x.put("wof", x.optInt("wof")+1);
+			x.put("wof", x.optInt("wof",2)+1);
 			var cur = x.getJSONObject("currencies");
 			switch(id) {
 				case NKC: x.put("hcoins", x.optInt("hcoins") + roll.amount());break;
