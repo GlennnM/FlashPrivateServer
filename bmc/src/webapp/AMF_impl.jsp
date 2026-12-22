@@ -308,7 +308,7 @@ static class AMFImpl{
 								//these all have maxbuy 0 so no chance of refund
 								var cur = x.optJSONObject("currencies", new JSONObject());
 								int mult = "BTD5".equals(game) && Util.isChristmas() ? 2 : 1;
-								x.put("currencies",cur.put(game, cur.optInt(game) + curr_store.get(id) * mult));
+								x.put("currencies",cur.put(game, cur.optInt(game) + curr_store.get(id) * quantity * mult));
 							}
 							ret.add(new JSONObject(prod.toString())
 									.put("quantity",quantity)
