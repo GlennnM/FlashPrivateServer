@@ -361,8 +361,8 @@ function $(x){
 
 <%}else{%>
 *A new <%=miniHydar%> account will not be able to use saves from NK servers!!!
-This option is only recommended if NK's save servers do not work.<br><br>
-If you log in with NK (via main Archive menu), saves will go to both servers, and you can add a <%=miniHydar%> login to that linked account from here.
+This option is only recommended if you don't have NK progress.<br><br>
+If you are logged in with NK, you can add a <%=miniHydar%> login to that linked account from here.
 <%} %>
 </p>
 <%} %>
