@@ -12,7 +12,7 @@
 <%}else if(hasHydarID){ %>
 Settings -&nbsp;<%=username%></b><br><br>
 <form method="post" action=""  >
-<p style = "color:rgb(255,255,255); font-family:calibri, arial; z-index:1; position:fixed; position:absolute; text-align:left; left:50%; display:block; top:calc(50% - 200px);">
+<p style = "height:0; color:rgb(255,255,255); font-family:calibri, arial; z-index:1; position:fixed; position:absolute; text-align:left; left:50%; display:block; top:calc(50% - 200px);">
 
 <br>
 Change <%=miniHydar%> username:
@@ -23,7 +23,7 @@ Change <%=miniHydar%> username:
 <input type="hidden" name="op" value = "changeUsername">
 </form>
 <form method="post" action=""  >
-<p style = "color:rgb(255,255,255); font-family:calibri, arial; z-index:1; position:fixed; position:absolute; text-align:left; left:50%; display:block; top:calc(50% - 110px);">
+<p style = "height:0; color:rgb(255,255,255); font-family:calibri, arial; z-index:1; position:fixed; position:absolute; text-align:left; left:50%; display:block; top:calc(50% - 110px);">
 
 <br>
 Change email:
@@ -32,7 +32,7 @@ Change email:
 <input type="submit" name="submit" value = "Go" class= "button3" style="top:0px"><br>
 <input type="hidden" name="op" value = "changeEmail">
 </form><form method="post" action=""  >
-<p style = "color:rgb(255,255,255); font-family:calibri, arial; z-index:1; position:fixed; position:absolute; text-align:left; left:50%; display:block; top:calc(50% - 60px);">
+<p style = "height:0; color:rgb(255,255,255); font-family:calibri, arial; z-index:1; position:fixed; position:absolute; text-align:left; left:50%; display:block; top:calc(50% - 60px);">
 
 <br>
 Change password:

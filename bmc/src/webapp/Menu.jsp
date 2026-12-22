@@ -35,7 +35,7 @@ Saving to&nbsp;<%=(loggedIn ? ((isHydarLogin ? miniHydar + " only" : "both")+ (n
 <%if(!loggedIn){ %>
 <br>
 <form method="post" action=""  >
-<p style = "color:rgb(255,255,255); font-family:calibri, arial; z-index:1; position:fixed; position:absolute; text-align:left; left:50%; display:block; top:calc(50% - 70px);">
+<p style = "height:0; color:rgb(255,255,255); font-family:calibri, arial; z-index:1; position:fixed; position:absolute; text-align:left; left:50%; display:block; top:calc(50% - 70px);">
 
 <%=miniHydar%> login (NOT NK LOGIN)<br>	
 <input id="loginU" type="text" name="loginU" size = "20px" style="" placeholder = "Username" autofocus><br>
@@ -49,7 +49,7 @@ Saving to&nbsp;<%=(loggedIn ? ((isHydarLogin ? miniHydar + " only" : "both")+ (n
 <br>
 <br>
 <form method="post" action=""  >
-<p style = "color:rgb(255,255,255); font-family:calibri, arial; z-index:1; position:fixed; position:absolute; text-align:left; left:50%; display:block; top:calc(50% + 20px);">
+<p style = "height:0; color:rgb(255,255,255); font-family:calibri, arial; z-index:1; position:fixed; position:absolute; text-align:left; left:50%; display:block; top:calc(50% + 20px);">
 
 -or-
 <br>
@@ -67,7 +67,7 @@ Register new <%=miniHydar%> account*:
 </form>
 <%}else if(!hasHydarID){ %>
 <form method="post" action=""  >
-<p style = "color:rgb(255,255,255); font-family:calibri, arial; z-index:1; position:fixed; position:absolute; text-align:left; left:50%; display:block; bottom:0px;">
+<p style = "height:0; color:rgb(255,255,255); font-family:calibri, arial; z-index:1; position:fixed; position:absolute; text-align:left; left:50%; display:block; bottom:0px;">
 
 <br>
 Add <%=miniHydar%> credentials to your NK save:
