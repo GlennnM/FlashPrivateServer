@@ -353,11 +353,11 @@ function $(x){
 <%if(bigHydar){ %>
 <img src="https://hydar.xyz/images/hydar.png" alt="hydar" style="position:absolute;left:20px;top:-50px">
 <br>
-<p style = "position:absolute;left:20px;top:250px;right:200px;width:250px">
+<p style = "position:absolute;left:20px;top:250px;right:200px;width:220px">
 <%if(loggedIn){ %> 
 <a href="?logout=1" style="font-size:24px;color:blue;text-decoration: underline;">Log out...</a><br>
 	 Games synced:&nbsp;<%= Profile.games.stream().filter(x->Profile.getAchProgress(x, userID).length()>0).collect(Collectors.joining(", "))%><br><%
-	%> Not synced/never played/no data:&nbsp;<%= Profile.games.stream().filter(x->Profile.getAchProgress(x, userID).length()==0).collect(Collectors.joining(", "))%><br>
+	%> Never played/no data:&nbsp;<%= Profile.games.stream().filter(x->Profile.getAchProgress(x, userID).length()==0).collect(Collectors.joining(", "))%><br>
 
 <%}else{%>
 *A new <%=miniHydar%> account will not be able to use saves from NK servers!!!

@@ -5,11 +5,11 @@
 <b>
 Flash Private Server</b><br><br>
 <b style='color:red'>NK</b>:&nbsp;<%= loggedIn ? (hasNKID ? (isHydarLogin ? 
-			"Linked, but "+miniHydar+" in use instead"+"<br><i style='font-size:9pt'>("+miniHydar+" doesn't store your NK token or password, so you<br>can't save to NK with only a "+miniHydar+" login. To save to NK, log out from "+miniHydar+" below, then log in with NK.)</i>" 
+			"Linked, but "+miniHydar+" in use instead"+"<br><i style='font-size:9pt'>("+miniHydar+" doesn't store your NK token or password, so<br> NK saves won't be attempted with only a "+miniHydar+" login.)</i>" 
 			: username) 
 		: "N/A ("+miniHydar+"-only account)") : "Not logged in" %>
 <br>	
-<%=miniHydar%>:&nbsp;<%= loggedIn ? (hasHydarID ? hydarUsername : "Linked with NK, no username yet") : "Not logged in" %>
+<%=miniHydar%>:&nbsp;<%= loggedIn ? (hasHydarID ? hydarUsername : "Linked with NK, no username yet!! Add one now!!!!") : "Not logged in" %>
 <br>
 <%-- Saving to&nbsp;<%=loggedIn ? ((isHydarLogin || noNK) ? 
 		(noHydar ? "none": (miniHydar + " only"))  :
@@ -24,7 +24,7 @@ Saving to&nbsp;<%=(loggedIn ? ((isHydarLogin ? miniHydar + " only" : "both")+ (n
 	Restart the Archive to try resyncing from this source.
 	<%}else if(noNK){ %>
 	<br>*A communication failure occurred, disabling NK saves. 
-	Restart the Archive to try resyncing from this source.
+	Restart the Archive to try resyncing from this source, or log in with Hydar instead.
 	<%}
 }%>
 <br>
@@ -70,11 +70,11 @@ Register new <%=miniHydar%> account*:
 <p style = "color:rgb(255,255,255); font-family:calibri, arial; z-index:1; position:fixed; position:absolute; text-align:left; left:50%; display:block; bottom:0px;">
 
 <br>
-Add <%=miniHydar%> credentials to your NK account:
+Add <%=miniHydar%> credentials to your NK save:
 <br>
-<input id="loginU" type="text" name="loginU" size = "20px" style="" placeholder = "Username" autofocus><br>
+<input id="loginU" type="text" name="loginU" size = "20px" style="" placeholder = "Username" value='DO THIS NOW!!!' autofocus><br>
  
-<input id="email" type="text" name="email" autocomplete="email" size = "20px" style="top:4px;" placeholder = "Email (recovery only)"><br>
+<input id="email" type="text" name="email" autocomplete="email" size = "20px" style="top:4px;" value='DO NOT LOG OUT YET!!!' placeholder = "Email (recovery only)"><br>
 
 <input type="password" name="loginP" size = "20px" style="top:8px;" placeholder = "Password"><br>
 <input type="password" name="loginP2" size = "20px" style="top:12px;" placeholder = "Confirm password">
