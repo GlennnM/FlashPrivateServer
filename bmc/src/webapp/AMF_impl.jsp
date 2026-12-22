@@ -339,7 +339,7 @@ static class AMFImpl{
 						return true;
 					}
 					//if prem gun, use a consistent ID since they never get consumed
-					String uniq = sas4NotUnique.contains(id) ? "0" : Long.toHexString(rng.nextLong());
+					String uniq = sas4NotUnique.contains(id) ? (""+(nq-1)) : Long.toHexString(rng.nextLong());
 					x.put("uuid",id+"_"+uniq);
 					inv.put(""+id, nq);
 					return false;
