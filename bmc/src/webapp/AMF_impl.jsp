@@ -223,18 +223,24 @@ static class AMFImpl{
 		
 		var rng = ThreadLocalRandom.current();
 		return v1.stream().map(x->(JSONObject)x)
-			.flatMap(x->
-				//sas4 consumables specifically need unique id's
-				notUniq.test(x) ? Stream.of(x) :
-				Stream.generate(()->new JSONObject(x.toString()).put("quantity",1))
-					.limit(x.getInt("quantity"))
-			).map(x->{
+			.flatMap(x->{
+				int[] i={0};
 				int id = x.getInt("id");
-				var q = id+"_"+(notUniq.test(x) ? "0" : Long.toHexString(ThreadLocalRandom.current().nextLong()));
-				return x.put("uuid",q)
-					.put("tag",premBuildings.getOrDefault(id, "hydar"));
-			}
-		).toList();
+				x.put("tag",premBuildings.getOrDefault(id, "hydar"));
+				return !"SAS4".equals(game) ? 
+					Stream.of(x.put("uuid",id+"_0")
+						) :
+					//split stack for all sas4 items, random id's for consumables
+					Stream.generate(()->new JSONObject(x.toString())
+							.put("quantity",1)
+							.put("uuid",id+"_"+(
+									notUniq.test(x) ? (i[0]++) :
+										Long.toHexString(ThreadLocalRandom.current().nextLong())
+									)
+								)
+							)
+						.limit(x.getInt("quantity"));
+			}).toList();
 	}
 	public List<Object> getInventory(String userID, String token, String game, String username,  Context context){
 		boolean isHydar = token.startsWith("hyd");
