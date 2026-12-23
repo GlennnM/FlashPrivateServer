@@ -115,9 +115,31 @@ display:inline
 #myClan:hover{
 font-size:22px;
 }
-#myAvatar:hover{
-width:84px;
-height:84px
+#avBG {
+	margin-left:1px;
+	margin-top:1px;
+	position: absolute;
+	width: 156px;
+	height: 156px;
+	border-radius: 30%;
+	object-fit: cover;
+	z-index: 1;
+	transform: scale(0.57);
+}
+#avCont:hover{
+	margin:-2px -2px;
+}
+#avCont:hover #avBG{
+	margin-left:2px;
+	transform: scale(0.5985);
+}
+#myAvatar{
+	width:80px;
+	height:80px
+}
+#avCont:hover #myAvatar{
+	width:84px;
+	height:84px
 }
 .selItem:hover{
 width:50px;
@@ -152,6 +174,14 @@ margin:0px;
 
 </div>
 <%!
+static final int colorOffset(int lvl){
+	return 
+			lvl<10?0:
+			lvl<20?-156:
+			lvl<30?-156*2:
+			lvl<40?-156*3:
+			lvl<50?-156*4:-156*5;
+}
 static final String color(int lvl){
 	return 
 			lvl<10?"skyblue":
@@ -245,8 +275,10 @@ if((loggedIn || targetUsername != null) && profile!=null){
 	if(avatar==null)avatar = "nk-monkey.png";
 	%>
 	<p class="hydarLogo" id="leftCol" style="color:rgb(255,255,255);font-family:calibri, arial; font-size:20px;margin:15px">
-	<a href='#' onclick='selectAvatar()'>
-	<img id="myAvatar" style='float:left;margin-right:10px;border-radius: 50%;object-fit: cover;' src = "https://avatars.nkstatic.com/large/<%=avatar%>" />
+	<a id='avCont' href="#" onclick="selectAvatar()" style="position:relative;float:left;margin-right:10px;display: grid;place-items: center;">
+
+		<img id="myAvatar" src="https://avatars.nkstatic.com/large/<%=avatar%>" style="border-radius: 50%;object-fit: cover;z-index: 2;position: relative;">
+		<img id="avBG" style="object-position: <%=colorOffset(level)%>px;" src="https://cdn.nkstatic.com/assets/background-shadow-large-avatar-level-colours-c22aa5c3bf30a708081720854f30df86.png">
 	</a>
 	<b><a title="<%=levelTitle%>" style="color:<%=color(level)%>">[<%=level%>]</a> 
 	<a id="myUsername" style="white-space: nowrap;display: inline-block; width: 140px;"><%=targetUsername%></a>
@@ -342,7 +374,7 @@ if((loggedIn || targetUsername != null) && profile!=null){
 		if(<%=isMe%>)selectThing("clan");
 	}
 	if(!<%=isMe%>){
-		$("myAvatar").style.pointerEvents="none";
+		$("avCont").style.pointerEvents="none";
 		$("myClan").style.pointerEvents="none";
 	}
 	</script>
