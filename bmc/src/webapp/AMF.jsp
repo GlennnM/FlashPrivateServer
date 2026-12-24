@@ -281,11 +281,11 @@ static{
 		public Object apply(List<?> args) throws Exception{
 			String userID=(String)args.get(0);
 			String token=(String)args.get(1);
-			int rewardID=(int)(double)args.get(2);
+			int rewardID=Integer.valueOf((String)args.get(2));
 			return List.of(""+rewardID, Profile.claimDaily(userID, ""+rewardID, token));
 		}
 	}
-	.inputs("userID","token",0.0)
+	.inputs("userID","token","rewardID")
 	.register();
 	new AMFService("game.consecutive_logins"){
 		@Override
