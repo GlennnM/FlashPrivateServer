@@ -52,13 +52,14 @@ class S4GameServer extends ServerContext{
 	public final int mapSet;
 	public volatile boolean skipi;
 	public final AtomicInteger nextId=new AtomicInteger();
-	public final long startedAt=FlashUtils.now();
+	public final long openedAt=FlashUtils.now();
 	public volatile short map;
 	public volatile byte host=0;
 	public volatile short minLvl;
 	public volatile short maxLvl;
 	public volatile int startAt=-1;
 	public volatile int lastTick=0;
+	public volatile int buildingSince=Integer.MAX_VALUE;
 	public volatile int ingameSince=Integer.MAX_VALUE;
 	public final AtomicBoolean locked=new AtomicBoolean();
 	public final AtomicBoolean started=new AtomicBoolean();
@@ -244,7 +245,7 @@ class S4GameServer extends ServerContext{
 		});
 	}
 	public int flashTime() {
-		return (int)(FlashUtils.now()-startedAt);
+		return (int)(FlashUtils.now()-openedAt);
 	}
 
 	public void transferHost(byte id) {
@@ -945,6 +946,7 @@ class S4GameClient extends ClientContext {
 		if(announce)announce("Starting building...");
 		System.out.println("-------STARTING GAME " + parent.code + "@"+new Date()+"-------");
 		S4Server.gamesStarted++;
+		parent.buildingSince = parent.flashTime();
 		parent.players.forEach(x->x.send(new byte[] {(byte)-16}));
 		parent.close();
 	}
@@ -1245,8 +1247,8 @@ class S4GameClient extends ClientContext {
 					}
 					
 				}
-				if (parent.started()&&(this.vs==0)||
-					((delta=time-parent.ingameSince)>6000&&this.vs==1)
+				if (parent.started()&&(this.vs==0 && (time-parent.buildingSince)>2000)
+					||((delta=time-parent.ingameSince)>6000&&this.vs==1)
 					||(delta > S4Server.VS_LIFESPAN&&parent.mode==7&&this.vs==2)
 					){
 					leave();
