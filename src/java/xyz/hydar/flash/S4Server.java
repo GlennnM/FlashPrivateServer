@@ -167,7 +167,9 @@ class S4GameServer extends ServerContext{
 		if(players.size()==1) {
 			autoClear();
 		}else if(autostart&&this.allLoaded()){
-			if (players.size() == 2) {
+			if(players.size() < 4 && getHost().getPeer() == null) {
+				this.startAt = Math.max(startAt,lastTick+9999*1000);
+			}else if (players.size() == 2) {
 				this.startAt = Math.max(startAt,lastTick+30000);
 			}else if (players.size() == 4) {
 				this.startAt = lastTick;
