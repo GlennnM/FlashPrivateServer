@@ -67,7 +67,7 @@ Register new <%=miniHydar%> account*:
 </form>
 <%}else if(!hasHydarID){ %>
 <form method="post" action=""  >
-<p style = "height:0; color:rgb(255,255,255); font-family:calibri, arial; z-index:1; position:fixed; position:absolute; text-align:left; left:50%; display:block; bottom:0px;">
+<p style = "height:0; color:rgb(255,255,255); font-family:calibri, arial; z-index:1; position:fixed; position:absolute; text-align:left; left:50%; display:block;top:calc(50% + 30px);">
 
 <br>
 Add <%=miniHydar%> credentials to your NK save:
