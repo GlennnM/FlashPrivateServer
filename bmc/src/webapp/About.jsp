@@ -31,7 +31,8 @@
 		<a style="color:gold">R3</a>                                                                                                                      
 		<a style="color:silver">epix</a>	                                                                                                                          
 		<a style="color:silver">Synami</a>                                                                                                                          
-		<a style="color:silver">LucasPZ</a>	                                                                                                                      
+		<a style="color:silver">LucasPZ</a>                                                                                                                        
+		<a style="color:silver">tudor</a>	                                                                                                                      
 		<a style="color:silver">Luminos</a>	                                                                                                                      
 		<a style="color:silver">jondoesitbest</a>	                                                                                                                  
 		<a style="color:silver">Nik343</a><br>	                                                                                 
