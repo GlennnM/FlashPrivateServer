@@ -40,8 +40,9 @@
 	<br>
 	<a style="text-decoration:underline" href="https://github.com/GlennnM/FlashPrivateServer">Contributors:</a><br>                                                                                         
 	
-	<div style='font-size:18px'> 
-		<a style="color:silver" title='battles stats fixes'>Enderspearl184</a> <br>                                                                                                                                               
+	<div class='grid' style='font-size:18px'> 
+		<a style="color:silver" title='battles stats fixes'>Enderspearl184</a>   
+		<a style="color:silver" title='btd5 mission icons, restart button sprite'>polavux</a>                                                                                                                                              
 		<a style="color:silver" title='linux installer fixes'>Toxikuu</a><br>                                                              
 	</div>       
 	</div>                                                                                                                                                                
