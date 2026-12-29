@@ -187,12 +187,12 @@
          "width":800,
          "height":620
       },
-      "swfURL":"https://games.nkstatic.com/Games/gameswfs/BSM2-dat-2016.swf?v=20161204",
+      "swfURL":"https://ninjakiwifiles.com/Games/gameswfs/BSM2-dat-2016.swf?v=20161204",
       "thumbURL":"/img/thumbs/bsm2.jpg",
       "playable":true,
       "maintainAspectRatio":true,
-      "fullscreenable":false,
-      "resizable":false,
+      "fullscreenable":true,
+      "resizable":true,
       "categories":[
          "Featured Games",
          "Bloons Games",
