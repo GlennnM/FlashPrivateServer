@@ -9,19 +9,17 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Base64;
-import java.util.Iterator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.NavigableSet;
-import java.util.Queue;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.ConcurrentSkipListSet;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.LongAdder;
 import java.util.function.UnaryOperator;
 import java.util.zip.CRC32;
 
@@ -41,7 +39,7 @@ public class FileObjectStore implements ObjectStore {
 
 	public final int maxCacheSize;
 	private final ConcurrentMap<String, JSONObject> cache;
-	private final Queue<String> order = new ConcurrentLinkedQueue<>();
+	private final Set<String> order = new LinkedHashSet<>();
 	private final NavigableSet<String> modif = new ConcurrentSkipListSet<>();
 	private volatile boolean delayedFlush = false;
 	
@@ -141,8 +139,10 @@ public class FileObjectStore implements ObjectStore {
 			var ret = update.apply(v == NOT_PRESENT ? null : v);
 			if(ret != UNCHANGED)
 				modif.add(key);
-			order.remove(key);
-			order.add(key);
+			synchronized(order) {
+				order.remove(key);
+				order.add(key);
+			}
 			return ret == null ? NOT_PRESENT : ret == UNCHANGED ? v : ret;
 		});
 		// update LRU order
@@ -155,10 +155,13 @@ public class FileObjectStore implements ObjectStore {
 	public void tryEvict() {
 		// System.err.println("Cache size " + cacheSize.sum());
 		if (cache.size() > maxCacheSize) {
-			String oldest = order.poll();
+			String oldest;
+			synchronized(order) {
+				oldest = order.isEmpty()?null:order.iterator().next();
+			}
 			if (oldest != null) {
 				// System.err.println("Evicting "+oldest);
-				if (modif.contains(oldest) && !writeThrough(oldest, null, true)) {
+				if (!writeThrough(oldest, true)) {
 					throw new RuntimeException("cache evict failed");
 				}
 			}
@@ -169,40 +172,42 @@ public class FileObjectStore implements ObjectStore {
 	public void flush() {
 		// System.err.println("Flushing entries. "+modif);
 		var failures = new ArrayList<String>();
-		var it = modif.iterator();
-		for(String key: (Iterable<String>)(()->it)){
-			if(!writeThrough(key, it, false))
+		for(String key: modif){
+			if(!writeThrough(key, false))
 				failures.add(key);
 		}
 		if (!failures.isEmpty()) {
 			// System.err.println("WARNING: Write failures "+failures);
-			modif.addAll(failures);
 		}
 	}
 
 //Used on evict. Must succeed or evict will not happen.
-	private boolean writeThrough(String k, Iterator<String> toRemoveFrom, boolean delete){
+	private boolean writeThrough(String k, boolean delete){
 		boolean[] success= {false};
 		cache.compute(k,(key, val)->{
-			try {
-				var path = Path.of(key);
-				if (val == NOT_PRESENT) {
-					Files.deleteIfExists(path);
-				} else { 
-					Files.createDirectories(path.getParent());
-					var tmp = path.resolveSibling(".out-"+path.getFileName());
-					comp.write(val, tmp);
-					Files.move(tmp, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+			if(modif.contains(key)) {
+				try {
+					var path = Path.of(key);
+					if (val == NOT_PRESENT) {
+						Files.deleteIfExists(path);
+					} else { 
+						Files.createDirectories(path.getParent());
+						var tmp = path.resolveSibling(".out-"+path.getFileName());
+						comp.write(val, tmp);
+						Files.move(tmp, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+					}
+					modif.remove(key);
+				}catch(IOException ioe) {
+					success[0]=false;
+					return val;
 				}
-				if(toRemoveFrom!=null)
-					toRemoveFrom.remove();
-				else modif.remove(key);
-				success[0]=true;
-				return delete?null:val;
-			}catch(IOException ioe) {
-				success[0]=false;
 			}
-			return val;
+			success[0]=true;
+			if(delete)
+				synchronized(order) {
+					order.remove(key);
+				}
+			return delete?null:val;
 		});
 		return success[0];
 	}
@@ -210,7 +215,7 @@ public class FileObjectStore implements ObjectStore {
 	public List<String> dump() {
 		try {
 			return Files.walk(root, 2).filter(Files::isRegularFile)// .peek(System.out::println)
-					.filter(x->!x.getParent().equals(root) &&!x.getFileName().startsWith(".")&& !x.getParent().endsWith(".git"))
+					.filter(x->!x.getParent().equals(root) &&!x.getFileName().toString().startsWith(".")&& !x.getParent().endsWith(".git"))
 					.map(x -> {
 						try {
 							return x.getParent().getFileName().toString() + "->"
@@ -230,8 +235,8 @@ public class FileObjectStore implements ObjectStore {
 		try {
 			return Files.walk(root, 2).filter(Files::isRegularFile)// .peek(System.out::println)
 					
-					.filter(x->!x.getParent().equals(root) &&!x.getFileName().startsWith(".")&& !x.getParent().endsWith(".git"))
-					.map(x -> new String(Base64.getDecoder().decode(x.getFileName().toString().trim()), UTF_8)).sorted()
+					.filter(x->!x.getParent().equals(root) &&!x.getFileName().toString().startsWith(".")&& !x.getParent().endsWith(".git"))
+					.map(x -> new String(Base64.getUrlDecoder().decode(x.getFileName().toString().trim()), UTF_8)).sorted()
 					.toList();
 		} catch (IOException e) {
 			throw new RuntimeException(e);
