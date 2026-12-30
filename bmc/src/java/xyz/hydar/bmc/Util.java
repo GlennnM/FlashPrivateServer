@@ -6,6 +6,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.security.spec.InvalidKeySpecException;
 import java.time.LocalDateTime;
 import java.time.Month;
 import java.time.ZoneId;
@@ -15,12 +16,17 @@ import java.util.concurrent.ThreadFactory;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.PBEKeySpec;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import xyz.hydar.bmc.AMFService.NKVerifyException;
+
 public class Util{
 	public static final ThreadFactory TFAC;//'conditional compile' for 19+
-	static {
+	static{
 		ThreadFactory tmp;
 		try {
 			Method meth=Thread.class.getMethod("ofVirtual");
@@ -51,6 +57,27 @@ public class Util{
 			 return Base64.getEncoder().encodeToString(encodedhash);
 		 }catch(NoSuchAlgorithmException nsae){
 			 throw new RuntimeException(nsae); 
+		 }
+	 }
+	 public static boolean verify(String input, String target, String username) {
+		 return MessageDigest.isEqual(hash(username+input).getBytes(), target.getBytes());
+	 }
+	 public static boolean verifyPW(String input, String target, String salt) {
+		 if(salt.isBlank())return false;
+		 return MessageDigest.isEqual(hashPW(input,salt).getBytes(), target.getBytes());
+	 }
+	 public static String hashPW(String input, String salt){
+		 return hashPW(input,Base64.getDecoder().decode(salt));
+	 }
+	 public static String hashPW(String input, byte[] salt){
+		 var spec = new PBEKeySpec(input.toCharArray(), salt, 600000, 256);
+		 try{
+			 var skf = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
+			 return Base64.getEncoder().encodeToString(skf.generateSecret(spec).getEncoded());
+		 }catch(NoSuchAlgorithmException | InvalidKeySpecException nsae){
+			 throw new RuntimeException(nsae); 
+		 }finally {
+			 spec.clearPassword();
 		 }
 	 }
 	 public static Iterable<Integer> jIterI(JSONArray array) {

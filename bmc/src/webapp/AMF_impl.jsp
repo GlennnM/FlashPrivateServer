@@ -158,7 +158,6 @@ static class AMFImpl{
 	public Map<?,?> getKoins(String userID, String token){
 		verifyNK(userID, token);//so invalid token warning can happen early
 		JSONObject profile = Profile.get(userID);
-		profile.remove("nkoins");
 		return Map.of("koins",(double)profile.getInt("hcoins"),"points",(double)profile.getInt("ap"));
 	}
 	
@@ -175,9 +174,12 @@ static class AMFImpl{
 				if(item instanceof List<?> i){
 					int itemID = (int) (double) i.get(0);
 					int quantity = (int) (double) i.get(1);
-					int change = getNeoCost(itemID, ctx) * quantity;
+					int change = Math.multiplyExact(getNeoCost(itemID, ctx), quantity);
 					int old = cur.optInt(game);
-					if(change == Integer.MIN_VALUE){
+
+					if(quantity<0 || quantity>=1E9){
+						newItems.add("Too many items");
+					}else if(change == Integer.MIN_VALUE){
 						newItems.add("Selected item does not exist");
 					}else if(old >= change){
 						cur.put(game, cur.optInt(game) - change);
@@ -294,12 +296,14 @@ static class AMFImpl{
 	public Map<?,?> buyItems(String userID, String token, List<?> items, Context context){
 		List<JSONObject> ret = new ArrayList<>();
 		String[] game0 = {null};
+		Profile.verifyNK(userID, token);
 		Profile.update(userID, x->{
 			int coins = x.optInt("hcoins");
 			for(var item: items){
 				if(item instanceof List<?> newItem){
 					int id = (int)(double)newItem.get(0);
 					int quantity = (int)(double)newItem.get(1);
+					if(quantity<=0 || quantity > 99998) continue;
 					String tag = newItem.size()>2 ? (String)newItem.get(2) : "hydar";
 					for(var game : Profile.games){
 						Map<Integer,JSONObject> store = getStoreMap(game, context);

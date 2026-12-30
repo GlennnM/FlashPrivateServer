@@ -20,6 +20,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
@@ -165,7 +166,27 @@ public class Profile {
 			}
 			return true;
 		}
-	 private static long addLoginFail(String userID) {
+
+	public static boolean verifyFromProfile(String userID, String password, JSONObject profile, boolean isLogin) {
+		 var hydarPW = profile.optString("password");
+		 boolean verifiedOld = false;
+		 if(hydarPW.isBlank() || 
+				 !(
+				(verifiedOld=Util.verify(password, hydarPW, profile.getString("hydarUsername")))
+				||(Util.verifyPW(password, hydarPW, profile.optString("salt")))
+				 )) {
+			 if(isLogin)
+				 Profile.addLoginFail(userID);
+			 throw new NKVerifyException(isLogin?"Username or password incorrect":"Password verification failed");
+		 }if(verifiedOld){
+			 var salt = new byte[16];
+			 Profile.rng.nextBytes(salt);
+			 profile.put("salt", Base64.getEncoder().encodeToString(salt))
+					 .put("password", Util.hashPW(password,salt));
+		}
+		return verifiedOld;
+	}
+	private static long addLoginFail(String userID) {
 		 lastResetLogins.accumulateAndGet(System.currentTimeMillis(), (prev, now)->{
 			 int m1 = LocalDate.ofInstant(Instant.ofEpochMilli(prev), UTC).getMonthValue();
 			 int m2 = LocalDate.ofInstant(Instant.ofEpochMilli(now), UTC).getMonthValue();
@@ -196,7 +217,6 @@ public class Profile {
 			.put("clan",ThreadLocalRandom.current().nextInt(uniqueClans.size()))
 			.put("timeCreated", System.currentTimeMillis())
 			.put("ap",0)
-			.put("nkoins",0)
 			.put("hcoins",0)
 			.put("currencies", new JSONObject())
 			.put("following", new JSONArray())
@@ -224,10 +244,13 @@ public class Profile {
 		});
 		 if(!success.getOpaque())throw new NKVerifyException("Link failure");
 		 //set uid in index to nkuserid
+		 byte[] salt = new byte[16];
+		 rng.nextBytes(salt);
 		 var profile = update(nkUserID, x->{
 			 return x.put("hydarUserID", nkUserID)
-					 .put("password", Util.hash(username+password))
+					 .put("password", Util.hashPW(password, salt))
 					 .putOpt("email", (email!=null && email.trim().length() != 0) ? email : null)
+					 .put("salt", Base64.getEncoder().encodeToString(salt))
 					 .put("hydarToken", newToken())
 					 .put("hydarUsername", username);
 		 });
@@ -257,9 +280,12 @@ public class Profile {
 		 }).optString(username);
 		 if(!success.getOpaque())throw new NKVerifyException();
 		 var profile = update(uid, x->{
+			 byte[] salt = new byte[16];
+			 rng.nextBytes(salt);
 			 return x.put("hydarUserID", uid)
 					 .putOpt("email", (email!=null && email.trim().length() != 0) ? email : null)
-					 .put("password", Util.hash(username+password))
+					 .put("password", Util.hashPW(password,salt))
+					 .put("salt", Base64.getEncoder().encodeToString(salt))
 					 .put("hydarToken", newToken())
 					 .put("hydarUsername", username);
 		 });
@@ -353,11 +379,8 @@ public class Profile {
 		 return update(userID, x->{
 			 if(!x.has("hydarUserID") || x.get("hydarUserID") == JSONObject.NULL || x.getString("hydarUserID").isEmpty())
 				 throw new NKVerifyException("Hydar login required for this");
-			 var hydarPW = x.optString("password");
-			 var veriPW = Util.hash(x.getString("hydarUsername")+password);
-			 if(hydarPW==null || !hydarPW.equals(veriPW))
-				 throw new NKVerifyException("Password verification failed");
-			 var newPW = Util.hash(x.getString("hydarUsername")+newPassword);
+			 verifyFromProfile(userID, password, x, false);
+			 var newPW = Util.hashPW(newPassword, x.getString("salt"));
 			 return x.put("password", newPW)
 					 .put("hydarToken", newToken());
 		 }).getString("hydarToken");
@@ -372,13 +395,14 @@ public class Profile {
 		 //if(!token.startsWith("hyd"))throw new NKVerifyException("Hydar login required for this");
 		 verifyNK(uid, token);
 		 var newUser = update(uid, x->{
-			 var hydarPW = x.optString("password");
 			 if(!x.has("hydarUserID") || x.get("hydarUserID") == JSONObject.NULL || x.getString("hydarUserID").isEmpty())
 				 throw new NKVerifyException("Hydar login required for this");
-			 var veriPW = Util.hash(x.getString("hydarUsername")+password);
-			 if(hydarPW.isBlank() || !hydarPW.equals(veriPW))
-				 throw new NKVerifyException("Password verification failed");
-			 var newPW = Util.hash(newUsername+password);
+			 verifyFromProfile(uid, password, x, false);
+			 var salt = new byte[16];
+			 Profile.rng.nextBytes(salt);
+			 x.put("salt", Base64.getEncoder().encodeToString(salt));
+			 var newPW = Util.hashPW(password,x.getString("salt"));
+			 //var newPW = Util.hash(newUsername+password);
 			 return x.put("hydarUsername", newUsername)
 					 .put("password",newPW)
 					 .put("hydarToken", newToken());
@@ -400,14 +424,11 @@ public class Profile {
 			 throw new NKVerifyException("Can't find user");
 		 long fails = getLoginFails(uid);
 		 if(fails > 100)
-			 throw new NKVerifyException("Too many logins, try NK login instead, wait a month, or contact support at hydar dot xyz");
-		 var profile = get(uid);
-		 var hydarPW = profile.optString("password");
-		 Util.sleep(fails < 5 ? 500 : fails < 20 ? 5000 : 15000);
-		 if(hydarPW == null || !hydarPW.equals(Util.hash(username+password))) {
-			 addLoginFail(uid);
-			 throw new NKVerifyException("User or password incorrect");
-		 }
+			 throw new NKVerifyException("Too many logins, wait a month or contact support at hydar dot xyz");
+		 var profile = Profile.update(uid, x->{
+			 Util.sleep(fails < 5 ? 500 : fails < 20 ? 5000 : 15000);
+			 return verifyFromProfile(uid, password, x, true) ? FileObjectStore.UNCHANGED : x;
+		});
 		 return new JSONObject()
 				 .put("id", profile.get("hydarUserID"))
 				 .put("token", profile.get("hydarToken"))
@@ -582,8 +603,7 @@ public class Profile {
 			}
 		}
 		public static boolean claimDaily(String userID, String rewardID, String token) {
-			if(!"3".equals(rewardID))//TODO: auth btd5 client
-				Profile.verifyNK(userID, token);
+			Profile.verifyNK(userID, token);
 			var d = getDaily(userID, rewardID);
 			boolean success = d==null || d.length()!=2 || isBeforeDay(d.getLong(1)*1000, true);
 			if(success)
