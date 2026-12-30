@@ -601,14 +601,6 @@ public class Profile {
 				return Map.of("hoursToWait", timeLeft);
 			}
 		}
-		public static boolean claimDaily(String userID, String rewardID, String token) {
-			Profile.verifyNK(userID, token);
-			var d = getDaily(userID, rewardID);
-			boolean success = d==null || d.length()!=2 || isBeforeDay(d.getLong(1)*1000, true);
-			if(success)
-				addDailyStreak(userID, rewardID);
-			return success;
-		}
 		
 		static boolean isBeforeDay(long lastClaim, boolean todayOrYesterday) {
 			var givenLDT = LocalDate.ofInstant(Instant.ofEpochMilli(lastClaim), ZoneId.of("UTC"));
@@ -621,11 +613,16 @@ public class Profile {
 			return (res!=null && res.length()==2 
 					&& !isBeforeDay(res.getLong(1)*1000, false)) ? res.getInt(0) + 1 : 1;
 		}
-		static void addDailyStreak(String userID, String rewardID) {
+		public static boolean claimDaily(String userID, String rewardID, String token) {
+			Profile.verifyNK(userID, token);
+			boolean[] success = {false};
 			update(userID, x->{
 				var dailies = x.optJSONObject("dailies", new JSONObject());
 				var daily = dailies.optJSONArray(rewardID);
 				int streak = 1;
+				success[0]=daily==null || daily.isEmpty() || isBeforeDay(daily.getLong(1)*1000, true);
+				if(!success[0])
+					return x;
 				if(daily!=null && daily.length()==2) {
 					streak = isBeforeDay(daily.getLong(1) * 1000, false) ? 1 : daily.getInt(0) + 1;
 				}
@@ -637,5 +634,6 @@ public class Profile {
 						)
 					);
 			});
+			return success[0];
 		}
 }

@@ -100,32 +100,36 @@ public class Wof{
 	public static String claimReward(String userID, int level) {
 		//increment wof counter
 		//switch on ID to add reward
-		var user = Profile.get(userID);
-		int realLevel = Profile.getLevel(user.optInt("ap")); int nextWof = user.optInt("wof",2);
-		if(realLevel < nextWof || nextWof != level)return null;
-		var roll = getReward(categories, Long.parseLong(userID), nextWof, true);
-		int id = roll.r().id;
+		Roll[] roll = {null};
+		int[] ids = {-1};
 		Profile.update(userID, x->{
+			int realLevel = Profile.getLevel(x.optInt("ap")); int nextWof = x.optInt("wof",2);
+			if(realLevel < nextWof || nextWof != level)return x;
+			roll[0] = getReward(categories, Long.parseLong(userID), nextWof, true);
+			ids[0] = roll[0].r().id;
 			x.put("wof", x.optInt("wof",2)+1);
 			var cur = x.getJSONObject("currencies");
-			switch(id) {
-				case NKC: x.put("hcoins", x.optInt("hcoins") + roll.amount());break;
-				case MM: cur.put("BTD5", cur.optInt("BTD5") + roll.amount());break;
-				case BS: cur.put("MonkeyCity", cur.optInt("MonkeyCity") + roll.amount());break;
-				case MEDS: cur.put("Battles", cur.optInt("Battles") + roll.amount());break;
-				case MMMEDS: cur.put("Battles", cur.optInt("Battles") + roll.amount()/8)
-						.put("BTD5", cur.optInt("BTD5") + roll.amount());
+			switch(ids[0]) {
+				case NKC: x.put("hcoins", x.optInt("hcoins") + roll[0].amount());break;
+				case MM: cur.put("BTD5", cur.optInt("BTD5") + roll[0].amount());break;
+				case BS: cur.put("MonkeyCity", cur.optInt("MonkeyCity") + roll[0].amount());break;
+				case MEDS: cur.put("Battles", cur.optInt("Battles") + roll[0].amount());break;
+				case MMMEDS: cur.put("Battles", cur.optInt("Battles") + roll[0].amount()/8)
+						.put("BTD5", cur.optInt("BTD5") + roll[0].amount());
 				break;
-				case SASTD: cur.put("SAS TD", cur.optInt("SAS TD") + roll.amount());break;
+				case SASTD: cur.put("SAS TD", cur.optInt("SAS TD") + roll[0].amount());break;
 			};
 			return x;
 		});
+		int id = ids[0];
+		if(id<0)
+			return null;
 		if(id == S4C || id == BOX1) {
 			Profile.updateSave(userID, "SAS4", x->{
 				var inv = x.optJSONObject("inventory", new JSONObject());
-				if(id==S4C)inv.put("623", inv.optInt("623") + roll.amount());
+				if(id==S4C)inv.put("623", inv.optInt("623") + roll[0].amount());
 				else{
-					String sku = roll.amount() >= 99 ? "609" : "607";
+					String sku = roll[0].amount() >= 99 ? "609" : "607";
 					inv.put(sku, inv.optInt(sku) + 1);
 				}
 				return x.put("inventory",inv);
