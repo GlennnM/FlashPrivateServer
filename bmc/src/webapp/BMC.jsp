@@ -82,11 +82,11 @@ if(request.getMethod().equals("POST")){
 	case "handshake":  
 		sessionID = session.getId();
 		sid = System.currentTimeMillis();
-		if(!("false".equals(request.getServletContext().getInitParameter("DO_NK_AUTH")))){
-			Profile.verifyNK(""+userID, token);
-		} else {
+		//if(!("false".equals(request.getServletContext().getInitParameter("DO_NK_AUTH")))){
+		Profile.verifyNK(""+userID, token);
+		/*} else {
 			System.err.println("WARNING: AUTH SKIPPED!!!");
-		}
+		}*/
 		//we have succeeded
 		SESSIONS.put(userID,sessionID);
 		DATA.store.put("monkeyCity/sessions", new JSONObject(SESSIONS));

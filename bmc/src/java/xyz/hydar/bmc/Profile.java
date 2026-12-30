@@ -380,6 +380,9 @@ public class Profile {
 			 if(!x.has("hydarUserID") || x.get("hydarUserID") == JSONObject.NULL || x.getString("hydarUserID").isEmpty())
 				 throw new NKVerifyException("Hydar login required for this");
 			 verifyFromProfile(userID, password, x, false);
+			 var salt = new byte[16];
+			 Profile.rng.nextBytes(salt);
+			 x.put("salt", Base64.getEncoder().encodeToString(salt));
 			 var newPW = Util.hashPW(newPassword, x.getString("salt"));
 			 return x.put("password", newPW)
 					 .put("hydarToken", newToken());
@@ -398,13 +401,8 @@ public class Profile {
 			 if(!x.has("hydarUserID") || x.get("hydarUserID") == JSONObject.NULL || x.getString("hydarUserID").isEmpty())
 				 throw new NKVerifyException("Hydar login required for this");
 			 verifyFromProfile(uid, password, x, false);
-			 var salt = new byte[16];
-			 Profile.rng.nextBytes(salt);
-			 x.put("salt", Base64.getEncoder().encodeToString(salt));
-			 var newPW = Util.hashPW(password,x.getString("salt"));
 			 //var newPW = Util.hash(newUsername+password);
 			 return x.put("hydarUsername", newUsername)
-					 .put("password",newPW)
 					 .put("hydarToken", newToken());
 		 });
 		updateIndex(x->{
@@ -425,10 +423,11 @@ public class Profile {
 		 long fails = getLoginFails(uid);
 		 if(fails > 100)
 			 throw new NKVerifyException("Too many logins, wait a month or contact support at hydar dot xyz");
+
+		 Util.sleep(fails < 5 ? 500 : fails < 20 ? 5000 : 15000);
 		 var profile = Profile.update(uid, x->{
-			 Util.sleep(fails < 5 ? 500 : fails < 20 ? 5000 : 15000);
-			 return verifyFromProfile(uid, password, x, true) ? FileObjectStore.UNCHANGED : x;
-		});
+			 return verifyFromProfile(uid, password, x, true) ? x : FileObjectStore.UNCHANGED;
+		 });
 		 return new JSONObject()
 				 .put("id", profile.get("hydarUserID"))
 				 .put("token", profile.get("hydarToken"))

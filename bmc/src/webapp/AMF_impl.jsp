@@ -174,12 +174,13 @@ static class AMFImpl{
 				if(item instanceof List<?> i){
 					int itemID = (int) (double) i.get(0);
 					int quantity = (int) (double) i.get(1);
-					int change = Math.multiplyExact(getNeoCost(itemID, ctx), quantity);
+					int cost = getNeoCost(itemID, ctx);
+					long change = (long)cost * quantity;
 					int old = cur.optInt(game);
 
-					if(quantity<0 || quantity>=1E9){
+					if(quantity<0 || quantity>=1E7){
 						newItems.add("Too many items");
-					}else if(change == Integer.MIN_VALUE){
+					}else if(cost == Integer.MIN_VALUE){
 						newItems.add("Selected item does not exist");
 					}else if(old >= change){
 						cur.put(game, cur.optInt(game) - change);
