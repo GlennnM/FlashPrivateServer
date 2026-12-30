@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.Iterator;
 import java.util.List;
 import java.util.NavigableSet;
 import java.util.Queue;
@@ -173,13 +174,11 @@ public class FileObjectStore implements ObjectStore {
 	public void flush() {
 		// System.err.println("Flushing entries. "+modif);
 		var failures = new ArrayList<String>();
-		modif.forEach(key -> {
-			try {
-				writeThrough(key);
-			} catch (IOException e) {
+		var it = modif.iterator();
+		for(String key: (Iterable<String>)(()->it)){
+			if(!writeThrough(key, it))
 				failures.add(key);
-			}
-		});
+		}
 		modif.clear();
 		if (!failures.isEmpty()) {
 			// System.err.println("WARNING: Write failures "+failures);
@@ -190,22 +189,31 @@ public class FileObjectStore implements ObjectStore {
 //Used on evict. Must succeed or evict will not happen.
 	public void flushOne(String key) {
 		// System.err.println("Flushing entry. "+key);
-		try {
-			writeThrough(key);
-			modif.remove(key);
-		} catch (IOException e) {
-			throw new RuntimeException(e);// not a warning, since data could be lost
-		}
+		if(!writeThrough(key, null))
+			throw new RuntimeException("Cache write failure");// not a warning, since data could be lost
 	}
-	private void writeThrough(String key) throws IOException {
-		var val = cache.get(key);
-		var path = Path.of(key);
-		if (val == NOT_PRESENT) {
-			Files.deleteIfExists(path);
-		} else {
-			Files.createDirectories(path.getParent());
-			comp.write(val, path);
-		}
+	private boolean writeThrough(String k, Iterator<String> toRemoveFrom){
+		boolean[] success= {false};
+		cache.compute(k,(key, val)->{
+			try {
+				var path = Path.of(key);
+				if (val == NOT_PRESENT) {
+					Files.deleteIfExists(path);
+				} else { 
+					Files.createDirectories(path.getParent());
+					comp.write(val, path);
+				}
+				if(toRemoveFrom!=null)
+					toRemoveFrom.remove();
+				else modif.remove(key);
+				success[0]=true;
+				return val;
+			}catch(IOException ioe) {
+				success[0]=false;
+			}
+			return val;
+		});
+		return success[0];
 	}
 
 	public List<String> dump() {
