@@ -170,7 +170,7 @@ class S4GameServer extends ServerContext{
 			if(players.size() < 4 && getHost().getPeer() == null) {
 				this.startAt = Math.max(startAt,lastTick+9999*1000);
 			}else if (players.size() == 2) {
-				this.startAt = Math.max(startAt,lastTick+30000);
+				this.startAt = Math.max(Math.min(lastTick+30000,startAt),lastTick+30000);
 			}else if (players.size() == 4) {
 				this.startAt = lastTick;
 			}
