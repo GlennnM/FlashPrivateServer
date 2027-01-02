@@ -290,7 +290,7 @@ class S4GameClient extends ClientContext {
 	private boolean valid=false;
 	protected ByteBuffer local;//write to self
 	protected ByteBuffer remote;//write to peers
-	private final Set<Integer> blueSpawns = Collections.newSetFromMap(new ConcurrentHashMap<>());
+	private final Map<Integer,Integer> bossTypes = new ConcurrentHashMap<>();
 	public static final int[] TIMED= {2,5,6,7,8,9,14,15}; 
 	
 	//used for playerData on registering
@@ -720,27 +720,20 @@ class S4GameClient extends ClientContext {
 				}
 				//if only bots, dont bother copying buffer
 				else if(getPeer()==null) return;
-
-				//necro tp packet
 				else if(subop==5
-						&& actualSize==44
-						//&& buffer.getInt(offset+11)==id
 						&& buffer.getInt(offset+15)==-1 
-						&& buffer.get(offset+19)==0x3
+						&& (actualSize==44 &&
+							buffer.get(offset+19)==0x3//tp
+						||	(actualSize==28 &&
+								bossTypes.getOrDefault(buffer.getInt(offset+11),-1)==89 &&//regulator
+								buffer.get(offset+19)==0x2)
+						||	(actualSize==28 &&
+								bossTypes.getOrDefault(buffer.getInt(offset+11),-1)==143 &&//dev
+								buffer.get(offset+19)==0x4)
+						)
 					) {
-					//give state ownership back to the host
-					if(blueSpawns.size()<4096 && blueSpawns.add(buffer.getInt(offset+11))){
-						local(17)
-							.put((byte)-2)
-							.putInt(12).put((byte)(9))
-							.putInt(buffer.getInt(offset+7))
-							.putInt(buffer.getInt(offset+11))
-							.put(parent.host)
-							.putShort((short)0);
-						forward(17);
-					}
-					if(id!=parent.host)
-						return;
+					//don't relay these
+					return;
 				}
 				else if(subop==2&&!parent.skipi) {
 					//convert it to a subop 9 packet giving other players control of the mobs
@@ -808,16 +801,25 @@ class S4GameClient extends ClientContext {
 		while(src.position()<(hasId?end-8:end)) {
 			int entityID=src.getInt();
 			src.position(src.position()+(hasId?1:2));
+			if(!hasId) {
+				int classID = src.getShort(src.position()-2);
+				//regulidator and dev
+				if((classID==89|| classID==143) && bossTypes.size()<4096){
+					bossTypes.put(entityID,classID);
+				}
+			}
 			short length=src.getShort();
 			//zombies have payload length 12
 			if(length==12) {
+				float x = src.getFloat(), y=src.getFloat();
 				dst.putInt(entityID)
-					.put(blueSpawns.contains(entityID)?parent.host:id)
+					.put(id)
 					.putShort((short)12)
 					//copy 12 bytes
-					.putInt(src.getInt())
-					.putLong(src.getLong());
+					.putFloat(x).putFloat(y)
+					.putInt(src.getInt());
 				targetLen+=19;
+				
 			}else
 				src.position(src.position()+length);
 		}
@@ -1008,8 +1010,11 @@ class S4GameClient extends ClientContext {
 	}
 	/**Returns the closest player who is not lagging and is not a bot*/
 	public byte getNonLaggyPeer() {
+		return getClosestNonLaggy(x, y);
+	}
+	public byte getClosestNonLaggy(double ex, double ey) {
 		return (byte) parent.players.stream().filter(x->!x.bot&&!x.laggy&&!x.dead)
-			.sorted(Comparator.comparingDouble(x->Math.hypot(x.x - this.x, x.y - this.y)))
+			.sorted(Comparator.comparingDouble(x->Math.hypot(x.x - ex, x.y - ey)))
 			.mapToInt(x->x.id)
 			.findFirst().orElse(id);
 	}
